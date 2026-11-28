@@ -371,3 +371,31 @@ impl DbKind for TradeTask {
         });
     }
 }
+
+#[derive(Clone, Debug)]
+pub struct TradeGoodGraphics {}
+
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Ck3, Item::TradeGoodGraphics, TradeGoodGraphics::add)
+}
+
+impl TradeGoodGraphics {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::TradeGoodGraphics, key, block, Box::new(Self {}));
+    }
+}
+
+// There is no .info file; this follows vanilla.
+impl DbKind for TradeGoodGraphics {
+    fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
+        let mut vd = Validator::new(block, data);
+
+        vd.req_field("trade_good_type");
+        vd.field_item("trade_good_type", Item::TradeGoodType);
+        // TODO: verify the scope; vanilla uses only a script value that is a plain number
+        vd.field_script_value_no_breakdown_rooted("minimum_produced", Scopes::Province);
+        vd.req_field("asset");
+        vd.field_item("asset", Item::Pdxmesh);
+        vd.field_list_items("graphical_culture", Item::BuildingGfx);
+    }
+}

@@ -451,6 +451,7 @@ pub enum Item {
     #[cfg(feature = "ck3")] TitleHistory,
     #[cfg(feature = "ck3")] TollLevel,
     #[cfg(feature = "ck3")] TradeGoodCategory,
+    #[cfg(feature = "ck3")] TradeGoodGraphics,
     #[cfg(feature = "ck3")] TradeGoodType,
     #[cfg(feature = "ck3")] TradeTask,
     #[cfg(feature = "ck3")] TraitCategory,
@@ -1702,6 +1703,8 @@ impl Item {
             Item::TollLevel => "common/trade/trade_market_toll_levels/",
             #[cfg(feature = "ck3")]
             Item::TradeGoodCategory => "common/trade/trade_good_categories/",
+            #[cfg(feature = "ck3")]
+            Item::TradeGoodGraphics => "common/trade_goods_graphics/",
             #[cfg(feature = "ck3")]
             Item::TradeGoodType => "common/trade/trade_good_types/",
             #[cfg(feature = "ck3")]
