@@ -107,6 +107,7 @@ pub mod terrain;
 pub mod title_history;
 pub mod titles;
 pub mod trade;
+pub mod trade_route_entities;
 pub mod trait_portrait_modifiers;
 pub mod traits;
 pub mod travel;

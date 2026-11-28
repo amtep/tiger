@@ -453,6 +453,7 @@ pub enum Item {
     #[cfg(feature = "ck3")] TradeGoodCategory,
     #[cfg(feature = "ck3")] TradeGoodGraphics,
     #[cfg(feature = "ck3")] TradeGoodType,
+    #[cfg(feature = "ck3")] TradeRouteEntity,
     #[cfg(feature = "ck3")] TradeTask,
     #[cfg(feature = "ck3")] TraitCategory,
     #[cfg(feature = "ck3")] TraitFlag,
@@ -1707,6 +1708,8 @@ impl Item {
             Item::TradeGoodGraphics => "common/trade_goods_graphics/",
             #[cfg(feature = "ck3")]
             Item::TradeGoodType => "common/trade/trade_good_types/",
+            #[cfg(feature = "ck3")]
+            Item::TradeRouteEntity => "gfx/map/spline_network/trade_route_entities/",
             #[cfg(feature = "ck3")]
             Item::TradeTask => "common/trade_tasks/",
             #[cfg(feature = "ck3")]
