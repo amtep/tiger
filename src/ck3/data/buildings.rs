@@ -6,6 +6,7 @@ use crate::db::{Db, DbKind};
 use crate::desc::validate_desc;
 use crate::everything::Everything;
 use crate::game::GameFlags;
+use crate::helpers::TigerHashSet;
 use crate::item::{Item, ItemLoader};
 use crate::modif::validate_modifs;
 use crate::scopes::Scopes;
@@ -46,6 +47,37 @@ impl Building {
     }
 }
 
+/// The building `start` and its upgrades, in order
+pub fn building_line<'a>(db: &'a Db, start: &'a Token) -> Vec<&'a Token> {
+    let mut line = vec![start];
+    let mut seen = TigerHashSet::default();
+    seen.insert(start.as_str());
+    let mut building = start;
+    while let Some((_, block)) = db.get_key_block(Item::Building, building.as_str())
+        && let Some(next) = block.get_field_value("next_building")
+        && seen.insert(next.as_str())
+    {
+        line.push(next);
+        building = next;
+    }
+    line
+}
+
+/// The scopes of most building and district fields
+pub fn building_sc(key: &Token) -> ScopeContext {
+    let mut sc = ScopeContext::new(Scopes::Province, key);
+    sc.define_name("holder", Scopes::Character, key);
+    sc.define_name("county", Scopes::LandedTitle, key);
+    sc
+}
+
+pub fn validate_triggered_name(block: &Block, data: &Everything) {
+    let mut vd = Validator::new(block, data);
+    vd.field_trigger_rooted("trigger", Tooltipped::No, Scopes::Province);
+    vd.req_field("reference");
+    vd.field_item("reference", Item::Localization);
+}
+
 impl DbKind for Building {
     fn add_subitems(&self, key: &Token, block: &Block, db: &mut Db) {
         for token in block.get_field_values("flag") {
@@ -57,13 +89,6 @@ impl DbKind for Building {
     }
 
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
-        fn sc_builder(key: &Token) -> ScopeContext {
-            let mut sc = ScopeContext::new(Scopes::Province, key);
-            sc.define_name("holder", Scopes::Character, key);
-            sc.define_name("county", Scopes::LandedTitle, key);
-            sc
-        }
-
         let mut vd = Validator::new(block, data);
 
         let graphical_only = block.get_field_bool("is_graphical_background").unwrap_or(false);
@@ -94,19 +119,23 @@ impl DbKind for Building {
 
         vd.multi_field_validated_block("assets", |block, data| {
             let mut vd = Validator::new(block, data);
-            vd.multi_field_validated_block("asset", validate_asset);
+            vd.multi_field_validated_block("asset", |block, data| {
+                validate_asset(block, data, true);
+            });
         });
-        vd.multi_field_validated_block("asset", validate_asset);
+        vd.multi_field_validated_block("asset", |block, data| {
+            validate_asset(block, data, true);
+        });
 
         vd.field_trigger_builder(
             "is_enabled",
             if graphical_only { Tooltipped::No } else { Tooltipped::FailuresOnly },
-            sc_builder,
+            building_sc,
         );
 
         let is_great_building = block.field_value_is("type", "great_building");
         if is_great_building {
-            vd.field_trigger_builder("can_rebuild", Tooltipped::Yes, sc_builder);
+            vd.field_trigger_builder("can_rebuild", Tooltipped::Yes, building_sc);
         } else {
             vd.ban_field("can_rebuild", || "great buildings");
         }
@@ -119,16 +148,16 @@ impl DbKind for Building {
             } else {
                 Tooltipped::No
             },
-            sc_builder,
+            building_sc,
         );
 
         vd.field_trigger_builder(
             "can_construct_showing_failures_only",
             Tooltipped::FailuresOnly,
-            sc_builder,
+            building_sc,
         );
 
-        vd.field_trigger_builder("can_construct", Tooltipped::Yes, sc_builder);
+        vd.field_trigger_builder("can_construct", Tooltipped::Yes, building_sc);
         vd.field_bool("show_disabled");
 
         vd.field_script_value_rooted("cost_gold", Scopes::Character);
@@ -159,7 +188,7 @@ impl DbKind for Building {
                 token.expect_integer();
             }
             BV::Block(block) => {
-                let mut sc = sc_builder(key);
+                let mut sc = building_sc(key);
                 validate_modifiers_with_base(block, data, &mut sc);
             }
         });
@@ -197,6 +226,16 @@ impl DbKind for Building {
             self.is_upgrade = true;
         }
     }
+
+    fn has_property(
+        &self,
+        _key: &Token,
+        _block: &Block,
+        property: &str,
+        _data: &Everything,
+    ) -> bool {
+        property == "is_upgrade" && self.is_upgrade
+    }
 }
 
 /// A cost made of numbers or named script values, not of dynamic script values
@@ -224,7 +263,8 @@ fn validate_fixed_cost(block: &Block, data: &Everything) {
     }
 }
 
-fn validate_asset(block: &Block, data: &Everything) {
+/// `domicile_building` is only for the assets of buildings
+pub fn validate_asset(block: &Block, data: &Everything, building: bool) {
     let mut vd = Validator::new(block, data);
     vd.req_field("type");
     vd.field_choice("type", &["pdxmesh", "entity"]);
@@ -235,7 +275,9 @@ fn validate_asset(block: &Block, data: &Everything) {
     vd.multi_field_item("name", itype);
     vd.field_list_items("names", itype);
 
-    vd.field_item("domicile_building", Item::DomicileBuilding);
+    if building {
+        vd.field_item("domicile_building", Item::DomicileBuilding);
+    }
 
     vd.field_item("illustration", Item::File);
 

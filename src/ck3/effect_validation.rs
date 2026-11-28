@@ -2971,8 +2971,9 @@ pub fn validate_add_trade_post_district(
     _tooltipped: Tooltipped,
 ) {
     vd.req_field("district");
-    // TODO: 1.21 field_item_or_target with Item::DistrictType once common/districts is loaded
-    vd.field_value("district");
+    // The docs: "Adds a trade post in scoped province of type `district`". Unlike the other
+    // district effects, the docs give no targets.
+    vd.field_validated_value("district", |_, vd| validate_district_of_type(vd, None, "trade_post"));
     vd.req_field("owner");
     vd.field_target("owner", sc, Scopes::Character);
 }
@@ -2996,15 +2997,52 @@ pub fn validate_district_building_effect(
     _key: &Token,
     _block: &Block,
     _data: &Everything,
-    _sc: &mut ScopeContext,
+    sc: &mut ScopeContext,
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
     vd.req_field("district");
-    // TODO: 1.21 field_item_or_target with Item::DistrictType once common/districts is loaded.
     // The docs say it takes a saved scope, a variable or a district type key. Vanilla passes
     // district scopes too (`holding_district` saved as a scope, in `00_city_buildings.txt`).
-    vd.field_value("district");
+    let outscopes = Scopes::DistrictType | Scopes::District;
+    vd.field_item_or_target("district", sc, Item::DistrictType, outscopes);
+}
+
+/// `add_great_district` and the other effects that the docs say take a great district
+pub fn validate_great_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "great_district");
+}
+
+/// `add_entrepot_district` and `add_entrepot_district_slot`, which the docs say take an entrepot
+/// district
+pub fn validate_entrepot_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "entrepot");
+}
+
+/// Without `sc`, only district type keys are accepted
+fn validate_district_of_type(mut vd: ValueValidator, sc: Option<&mut ScopeContext>, kind: &str) {
+    if let Some(sc) = sc {
+        vd.item_or_target(sc, Item::DistrictType, Scopes::DistrictType);
+    } else {
+        vd.item(Item::DistrictType);
+    }
+    if let Some((_, block)) =
+        vd.data().database.get_key_block(Item::DistrictType, vd.value().as_str())
+        && !block.field_value_is("type", kind)
+    {
+        let msg = format!("{} is not a district of type {kind}", vd.value());
+        err(ErrorKey::Validation).msg(msg).loc(vd.value()).push();
+    }
 }
 
 pub fn validate_create_commission_trade_route(

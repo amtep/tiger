@@ -345,9 +345,10 @@ pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> 
         "_district_build_prestige_cost",
         "_district_build_speed",
     ] {
-        if name_lc.strip_suffix_unchecked(sfx).is_some() {
-            // TODO: 1.21 check that the prefix is a district type or holding type, once common/districts is loaded
-            return Some(ModifKinds::Character | ModifKinds::Province | ModifKinds::County);
+        if let Some(s) = name_lc.strip_suffix_unchecked(sfx) {
+            let mk = ModifKinds::Character | ModifKinds::Province | ModifKinds::County;
+            let itypes = &[Item::DistrictType, Item::HoldingType];
+            return modif_check_any(name, &s, itypes, mk, data, warn);
         }
     }
 

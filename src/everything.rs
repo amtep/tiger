@@ -22,6 +22,7 @@ use crate::ck3::data::{
     characters::Characters,
     climate::Climate,
     cultures::NameEquivalency,
+    districts::DistrictType,
     fulfillment::SpiritualFulfillmentType,
     gameconcepts::GameConcepts,
     interaction_cats::CharacterInteractionCategories,
@@ -801,6 +802,7 @@ impl Everything {
         s.spawn(|_| SpiritualFulfillmentType::validate_all(&self.database, self));
         s.spawn(|_| TradeGoodCategory::validate_all(&self.database, self));
         s.spawn(|_| TradeTask::validate_all(&self.database, self));
+        s.spawn(|_| DistrictType::validate_all(&self.database, self));
     }
 
     #[cfg(feature = "vic3")]

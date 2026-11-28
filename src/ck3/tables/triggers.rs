@@ -426,8 +426,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
             "replaced by monthly_county_control_decline_factor and monthly_county_control_growth_factor, which were removed in 1.21",
         ),
     ),
-    // TODO: 1.21 ScopeOrItem(Scopes::DistrictType, Item::DistrictType) once common/districts is loaded
-    (Scopes::LandedTitle.union(Scopes::Province), "county_has_district", UncheckedValue),
+    (
+        Scopes::LandedTitle.union(Scopes::Province),
+        "county_has_district",
+        ScopeOrItem(Scopes::DistrictType, Item::DistrictType),
+    ),
     (
         Scopes::LandedTitle,
         "county_has_province_with_terrain",
@@ -2411,8 +2414,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::LandedTitle, "prosperity_rate", CompareValue),
     (Scopes::LandedTitle, "prosperity_rate_modifier", CompareValue),
     (Scopes::LandedTitle, "prosperity_towards_level_increase", CompareValue),
-    // TODO: 1.21 ScopeOrItem(Scopes::DistrictType, Item::DistrictType) once common/districts is loaded
-    (Scopes::LandedTitle.union(Scopes::Province), "province_has_district", UncheckedValue),
+    (
+        Scopes::LandedTitle.union(Scopes::Province),
+        "province_has_district",
+        ScopeOrItem(Scopes::DistrictType, Item::DistrictType),
+    ),
     (
         Scopes::Province,
         "province_infection_date",

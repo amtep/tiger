@@ -322,7 +322,7 @@
     ("GetDefine", Args::Args(&[DType(CString), DType(CString)]), Unknown),
     ("GetDefineAtIndex", Args::Args(&[DType(Unknown), DType(Unknown), DType(Unknown)]), Unknown),
     ("GetDisbandAllTooltip", Args::Args(&[]), CString),
-    ("GetDistrictType", Args::Args(&[DType(Unknown)]), Ck3(DistrictType)),
+    ("GetDistrictType", Args::Args(&[IType(Item::DistrictType)]), Ck3(DistrictType)),
     ("GetDlc", Args::Args(&[DType(Unknown)]), Ck3(Dlc)),
     ("GetDoctrineCategoryType", Args::Args(&[DType(Unknown)]), Ck3(DoctrineCategoryType)),
     ("GetDoctrineGroupType", Args::Args(&[DType(Unknown)]), Ck3(DoctrineGroupType)),

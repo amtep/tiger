@@ -126,7 +126,7 @@
     ("GetDecisionGroupType", Args::Args(&[DType(Unknown)]), Ck3(DecisionGroupType)),
     ("GetDecisionWithKey", Args::Args(&[IType(Item::Decision)]), Ck3(Decision)),
     ("GetDeepestTooltipInfo", Args::Args(&[]), Ck3(TooltipInfo)),
-    ("GetDistrictType", Args::Args(&[DType(Unknown)]), Ck3(DistrictType)),
+    ("GetDistrictType", Args::Args(&[IType(Item::DistrictType)]), Ck3(DistrictType)),
     ("GetDlc", Args::Args(&[DType(Unknown)]), Ck3(Dlc)),
     ("GetDoctrine", Args::Args(&[IType(Item::Doctrine)]), Ck3(DoctrineType)),
     ("GetDoctrineCategoryType", Args::Args(&[DType(Unknown)]), Ck3(DoctrineCategoryType)),
