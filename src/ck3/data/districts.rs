@@ -35,6 +35,18 @@ impl DistrictType {
             .chain(block.get_field_block("buildings").into_iter().flat_map(Block::iter_values))
     }
 
+    /// The `type` of a district, with the docs' default
+    pub fn kind(block: &Block) -> &str {
+        block.get_field_value("type").map_or("regular", Token::as_str)
+    }
+
+    /// Whether `building` is in the line of the district's primary building or of one of its
+    /// buildings
+    pub fn has_building(db: &Db, block: &Block, building: &str) -> bool {
+        Self::buildings(block)
+            .any(|start| building_line(db, start).iter().any(|token| token.is(building)))
+    }
+
     pub fn validate_all(db: &Db, _data: &Everything) {
         // Go in load order, so that reports point at the later district
         let mut districts: Vec<_> = db.iter_key_block(Item::DistrictType).collect();

@@ -101,12 +101,9 @@ pub fn validate_triggered_name(block: &Block, data: &Everything) {
 }
 
 impl DbKind for Building {
-    fn add_subitems(&self, key: &Token, block: &Block, db: &mut Db) {
+    fn add_subitems(&self, _key: &Token, block: &Block, db: &mut Db) {
         for token in block.get_field_values("flag") {
             db.add_flag(Item::BuildingFlag, token.clone());
-        }
-        if block.field_value_is("type", "special") {
-            db.add_flag(Item::SpecialBuilding, key.clone());
         }
     }
 

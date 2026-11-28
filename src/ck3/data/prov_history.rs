@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use crate::block::{BV, Block};
+use crate::ck3::data::districts::DistrictType;
 use crate::ck3::data::provinces::ProvId;
 use crate::ck3::data::titles::Titles;
 use crate::date::Date;
@@ -10,11 +11,11 @@ use crate::helpers::{TigerHashMap, dup_error};
 use crate::item::Item;
 use crate::parse::ParserMemory;
 use crate::pdxfile::PdxFile;
-use crate::report::{ErrorKey, Severity, warn};
+use crate::report::{ErrorKey, Severity, err, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
-use crate::validator::Validator;
+use crate::validator::{Validator, ValueValidator};
 use crate::variables::Variables;
 
 #[derive(Clone, Debug, Default)]
@@ -114,7 +115,8 @@ impl ProvinceHistory {
         Self { key, block }
     }
 
-    fn validate_common(vd: &mut Validator, data: &Everything) {
+    /// `holding` is the province's holding type at the time of the block
+    fn validate_common(vd: &mut Validator, data: &Everything, holding: Option<&Token>) {
         vd.field_item("culture", Item::Culture);
         vd.field_item("faith", Item::Faith);
         // takes priority over faith
@@ -125,19 +127,58 @@ impl ProvinceHistory {
         {
             data.verify_exists(Item::HoldingType, token);
         }
-        vd.field_list_items("buildings", Item::Building);
-        vd.multi_field_item("special_building_slot", Item::SpecialBuilding);
-        vd.multi_field_item("special_building", Item::SpecialBuilding);
-        // TODO: check if province is duchy capital
-        // TODO: check if building is duchy capital building
-        vd.field_item("duchy_capital_building", Item::Building);
+        // The new part of the 1.21 docs replaces buildings with districts. The old fields are
+        // still in the structure at the top of the docs, but vanilla no longer uses them.
+        vd.replaced_field("buildings", "districts");
+        vd.replaced_field("special_building_slot", "special_district_slot");
+        vd.replaced_field("special_building", "districts");
+        vd.replaced_field("duchy_capital_building", "districts");
+
+        vd.field_validated_block("districts", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.multi_field_validated_block("district", |block, data| {
+                let mut vd = Validator::new(block, data);
+                // The docs: "Can be used for regular, holding, duchy capital, resource, special and
+                // entrepot districts"
+                let kinds =
+                    &["regular", "holding", "duchy_capital", "resource", "special", "entrepot"];
+                validate_district(&mut vd, block, kinds);
+                // The docs: "The holding district must be the one belonging to the holding set for
+                // the province ... a mismatched entry is skipped and logs an error"
+                if let Some(district) = block.get_field_value("type")
+                    && let Some((_, district_block)) =
+                        data.database.get_key_block(Item::DistrictType, district.as_str())
+                    && DistrictType::kind(district_block) == "holding"
+                    && let Some(holding) = holding
+                    && let Some((_, holding_block)) =
+                        data.database.get_key_block(Item::HoldingType, holding.as_str())
+                    && let Some(primary) = holding_block.get_field_value("primary_district")
+                    && !primary.is(district.as_str())
+                {
+                    let msg = format!("{district} is not the holding district of {holding}");
+                    let info = format!("the game skips it; {holding} has {primary}");
+                    err(ErrorKey::Validation).msg(msg).info(info).loc(district).push();
+                }
+            });
+        });
+        // The docs: "Level will default to 1 if not defined and buildings are optional. Other
+        // fields are required"
+        vd.field_validated_block("trade_post", |block, data| {
+            let mut vd = Validator::new(block, data);
+            validate_district(&mut vd, block, &["trade_post"]);
+            vd.req_field("owner");
+            vd.field_item("owner", Item::Character);
+        });
+        vd.multi_field_validated_value("special_district_slot", |_, vd| {
+            validate_district_kind(vd, &["special"]);
+        });
+        vd.field_validated_value("entrepot_district_slot", |_, vd| {
+            validate_district_kind(vd, &["entrepot"]);
+        });
+        // The docs: "Default starting size is 1"
+        vd.field_integer_range("province_size", 1..);
 
         vd.field_effect_rooted("effect", Tooltipped::No, Scopes::Province);
-    }
-
-    fn validate_history(_date: Date, _key: &Token, block: &Block, data: &Everything) {
-        let mut vd = Validator::new(block, data);
-        Self::validate_common(&mut vd, data);
     }
 
     fn validate(&self, provid: ProvId, data: &Everything) {
@@ -145,8 +186,46 @@ impl ProvinceHistory {
         // TODO: verify that all county-capital provinces have a culture and religion
         // This needs province mappings to be loaded too
         let mut vd = Validator::new(&self.block, data);
-        Self::validate_common(&mut vd, data);
+        Self::validate_common(&mut vd, data, self.block.get_field_value("holding"));
         vd.advice_field("terrain", "removed in 1.20");
-        vd.validate_history_blocks(Self::validate_history);
+        vd.validate_history_blocks(|date, _, block, data| {
+            let holding = self.block.get_field_at_date("holding", date).and_then(BV::get_value);
+            let mut vd = Validator::new(block, data);
+            Self::validate_common(&mut vd, data, holding);
+        });
+    }
+}
+
+/// A district in province history, of one of `kinds`
+fn validate_district(vd: &mut Validator, block: &Block, kinds: &[&str]) {
+    vd.req_field("type");
+    vd.field_validated_value("type", |_, vd| validate_district_kind(vd, kinds));
+    // The docs: "Level is for the primary building line of the district, default is 1"
+    vd.field_integer_range("level", 1..);
+    vd.field_validated_list("buildings", |token, data| {
+        data.verify_exists(Item::Building, token);
+        // The game binary: "Invalid building type '{}' for district '{}' in province history"
+        if let Some(district) = block.get_field_value("type")
+            && let Some((_, district_block)) =
+                data.database.get_key_block(Item::DistrictType, district.as_str())
+            && data.item_exists(Item::Building, token.as_str())
+            && !DistrictType::has_building(&data.database, district_block, token.as_str())
+        {
+            let msg = format!("{token} is not a building of {district}");
+            err(ErrorKey::Validation).msg(msg).loc(token).loc_msg(district, "district").push();
+        }
+    });
+}
+
+fn validate_district_kind(mut vd: ValueValidator, kinds: &[&str]) {
+    vd.item(Item::DistrictType);
+    if let Some((_, block)) =
+        vd.data().database.get_key_block(Item::DistrictType, vd.value().as_str())
+        && !kinds.contains(&DistrictType::kind(block))
+    {
+        let kind = DistrictType::kind(block);
+        let msg = format!("{} is a district of type {kind}, which can't be used here", vd.value());
+        let info = format!("expected a district of type {}", kinds.join(", "));
+        err(ErrorKey::Validation).msg(msg).info(info).loc(vd.value()).push();
     }
 }
