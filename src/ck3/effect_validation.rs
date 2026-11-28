@@ -3019,8 +3019,7 @@ pub fn validate_create_commission_trade_route(
     vd.req_field("commissioner");
     vd.field_target("commissioner", sc, Scopes::Character);
     vd.req_field("primary_good");
-    // TODO: 1.21 field_item_or_target with Item::TradeGoodType once common/trade is loaded
-    vd.field_value("primary_good");
+    vd.field_item_or_target("primary_good", sc, Item::TradeGoodType, Scopes::TradeGoodType);
     vd.req_field("destination");
     vd.field_target("destination", sc, Scopes::TradeMarket);
     validate_optional_duration(&mut vd, sc);

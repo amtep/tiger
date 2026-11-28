@@ -217,13 +217,14 @@ pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> 
     // The names of individual tracks in a multi-track trait start with `trait_track_` before the track name.
     // It's also possible to use the names of traits that have one or more tracks directly, without the trait_track_.
     // Presumably it applies to all of a trait's tracks in that case.
-    // $LIFESTYLE$_xp_gain_mult needs to be handled here too.
-    // TODO: 1.21 $TRADE_GOOD_CATEGORY$_xp_gain_add and _xp_gain_mult (character and trade route) once
-    // Item::TradeGoodCategory is loaded
+    // $LIFESTYLE$_xp_gain_mult and $TRADE_GOOD_CATEGORY$_xp_gain_mult need to be handled here too.
     for &sfx in &["_xp_degradation_mult", "_xp_gain_mult", "_xp_loss_mult"] {
         if let Some(s) = name_lc.strip_suffix_unchecked(sfx) {
             if let Some(s) = s.strip_prefix_unchecked("trait_track_") {
                 return modif_check(name, &s, Item::TraitTrack, ModifKinds::Character, data, warn);
+            }
+            if sfx == "_xp_gain_mult" && data.item_exists_lc(Item::TradeGoodCategory, &s) {
+                return Some(ModifKinds::Character | ModifKinds::TradeRoute);
             }
             // It can be a lifestyle or a trait.
             if let Some(sev) = warn {
@@ -243,8 +244,12 @@ pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> 
         }
     }
 
-    // $LIFESTYLE_xp_gain_add
+    // $LIFESTYLE$_xp_gain_add
+    // $TRADE_GOOD_CATEGORY$_xp_gain_add
     if let Some(s) = name_lc.strip_suffix_unchecked("_xp_gain_add") {
+        if data.item_exists_lc(Item::TradeGoodCategory, &s) {
+            return Some(ModifKinds::Character | ModifKinds::TradeRoute);
+        }
         return modif_check(name, &s, Item::Lifestyle, ModifKinds::Character, data, warn);
     }
 
@@ -451,33 +456,35 @@ pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> 
     }
 
     // $TRADE_GOOD_TYPE$ or $TRADE_GOOD_CATEGORY$ prices and production
-    // TODO: 1.21 check Item::TradeGoodType and Item::TradeGoodCategory once common/trade is loaded
     for &sfx in &["_buy_price_add", "_buy_price_mult", "_sell_price_add", "_sell_price_mult"] {
-        if name_lc.strip_suffix_unchecked(sfx).is_some() {
-            return Some(
-                ModifKinds::Character
-                    | ModifKinds::Province
-                    | ModifKinds::County
-                    | ModifKinds::TradeRoute
-                    | ModifKinds::TradeMarket,
-            );
+        if let Some(s) = name_lc.strip_suffix_unchecked(sfx) {
+            let mk = ModifKinds::Character
+                | ModifKinds::Province
+                | ModifKinds::County
+                | ModifKinds::TradeRoute
+                | ModifKinds::TradeMarket;
+            let itypes = &[Item::TradeGoodType, Item::TradeGoodCategory];
+            return modif_check_any(name, &s, itypes, mk, data, warn);
         }
     }
-    if name_lc.strip_suffix_unchecked("_production_mult").is_some() {
-        return Some(ModifKinds::Character | ModifKinds::Province | ModifKinds::County);
+    if let Some(s) = name_lc.strip_suffix_unchecked("_production_mult") {
+        let mk = ModifKinds::Character | ModifKinds::Province | ModifKinds::County;
+        let itypes = &[Item::TradeGoodType, Item::TradeGoodCategory];
+        return modif_check_any(name, &s, itypes, mk, data, warn);
     }
     // $TRADE_GOOD_TYPE$_production_add
     // $TRADE_GOOD_TYPE$_production_flat
     for &sfx in &["_production_add", "_production_flat"] {
-        if name_lc.strip_suffix_unchecked(sfx).is_some() {
-            return Some(ModifKinds::Province);
+        if let Some(s) = name_lc.strip_suffix_unchecked(sfx) {
+            return modif_check(name, &s, Item::TradeGoodType, ModifKinds::Province, data, warn);
         }
     }
     // $TRADE_GOOD_CATEGORY$_xp_decline_add
     // $TRADE_GOOD_CATEGORY$_xp_decline_mult
     for &sfx in &["_xp_decline_add", "_xp_decline_mult"] {
-        if name_lc.strip_suffix_unchecked(sfx).is_some() {
-            return Some(ModifKinds::Character);
+        if let Some(s) = name_lc.strip_suffix_unchecked(sfx) {
+            let itype = Item::TradeGoodCategory;
+            return modif_check(name, &s, itype, ModifKinds::Character, data, warn);
         }
     }
 
@@ -489,7 +496,6 @@ pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> 
     None
 }
 
-#[allow(clippy::unnecessary_wraps)]
 fn modif_check(
     name: &Token,
     s: &Lowercase,
@@ -498,10 +504,24 @@ fn modif_check(
     data: &Everything,
     warn: Option<Severity>,
 ) -> Option<ModifKinds> {
+    modif_check_any(name, s, &[itype], mk, data, warn)
+}
+
+/// Like `modif_check`, for modifiers generated for any of several item types.
+#[allow(clippy::unnecessary_wraps)]
+fn modif_check_any(
+    name: &Token,
+    s: &Lowercase,
+    itypes: &[Item],
+    mk: ModifKinds,
+    data: &Everything,
+    warn: Option<Severity>,
+) -> Option<ModifKinds> {
     if let Some(sev) = warn
-        && !data.item_exists_lc(itype, s)
+        && !itypes.iter().any(|&itype| data.item_exists_lc(itype, s))
     {
-        let msg = format!("could not find {itype} {s}");
+        let itypes = itypes.iter().map(ToString::to_string).collect::<Vec<_>>().join(" or ");
+        let msg = format!("could not find {itypes} {s}");
         let info = format!("so the modifier {name} does not exist");
         report(ErrorKey::MissingItem, sev).strong().msg(msg).info(info).loc(name).push();
     }

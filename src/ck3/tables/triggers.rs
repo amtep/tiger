@@ -1371,8 +1371,12 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::LandedTitle, "has_title_law_flag", Item(Item::LawFlag)),
     (Scopes::TradeMarket, "has_toll_exception", Scope(Scopes::Character)),
     (Scopes::TradeGoodCategory, "has_trade_good_category_xp_track", Boolean),
-    // TODO: 1.21 ScopeOrItem(Scopes::TradeGoodType, Item::TradeGoodType) once common/trade is loaded. TODO: verify the scope: the docs say trade_good_type, but describe a trade route
-    (Scopes::TradeGoodType, "has_trade_good_type", UncheckedValue),
+    // TODO: verify the scope: the docs say trade_good_type, but describe a trade route
+    (
+        Scopes::TradeGoodType,
+        "has_trade_good_type",
+        ScopeOrItem(Scopes::TradeGoodType, Item::TradeGoodType),
+    ),
     (Scopes::TradeMarket, "has_trade_market_modifier", Item(Item::Modifier)),
     (
         Scopes::TradeMarket,
@@ -1932,8 +1936,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Regiment, "is_title_maa_regiment", Boolean),
     (Scopes::LandedTitle, "is_titular", Boolean),
     (Scopes::None, "is_tooltip_with_name_open", UncheckedTodo),
-    // TODO: 1.21 ScopeOrItem(Scopes::TradeGoodCategory, Item::TradeGoodCategory) once common/trade is loaded
-    (Scopes::TradeMonopoly, "is_trade_monopoly_for_trade_good_category", UncheckedValue),
+    (
+        Scopes::TradeMonopoly,
+        "is_trade_monopoly_for_trade_good_category",
+        ScopeOrItem(Scopes::TradeGoodCategory, Item::TradeGoodCategory),
+    ),
     (Scopes::Character, "is_trader", Boolean),
     (Scopes::Character, "is_travel_entourage_character", Boolean),
     (Scopes::Character, "is_travel_leader", Boolean),
@@ -2368,24 +2375,22 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Block(&[("target", Scope(Scopes::Character)), ("+value", CompareValue)]),
     ),
     (Scopes::LandedTitle, "popular_opinion", CompareValue),
-    // TODO: 1.21 check trade_good_type (a key or scope) once common/trade is loaded
     (
         Scopes::Character,
         "potential_trade_ally",
         Block(&[
             ("target", Scope(Scopes::Character)),
             ("trade_market", Scope(Scopes::TradeMarket)),
-            ("?trade_good_type", UncheckedValue),
+            ("?trade_good_type", ScopeOrItem(Scopes::TradeGoodType, Item::TradeGoodType)),
         ]),
     ),
-    // TODO: 1.21 check trade_good_type (a key or scope) once common/trade is loaded
     (
         Scopes::Character,
         "potential_trade_rival",
         Block(&[
             ("target", Scope(Scopes::Character)),
             ("trade_market", Scope(Scopes::TradeMarket)),
-            ("?trade_good_type", UncheckedValue),
+            ("?trade_good_type", ScopeOrItem(Scopes::TradeGoodType, Item::TradeGoodType)),
         ]),
     ),
     (Scopes::Character, "pregnancy_days", CompareValue),

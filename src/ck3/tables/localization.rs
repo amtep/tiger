@@ -530,10 +530,8 @@ const COMPLEX_TOOLTIPS: &[(&str, Option<Item>)] = &[
     ("terrain", Some(Item::Terrain)),
     // TODO: verify the value, which vanilla only passes in from code
     ("trade_good_category_level", None),
-    // TODO: 1.21 Some(Item::TradeGoodCategory) once common/trade is loaded
-    ("trade_good_category_type", None),
-    // TODO: 1.21 Some(Item::TradeGoodType) once common/trade is loaded
-    ("trade_good_type", None),
+    ("trade_good_category_type", Some(Item::TradeGoodCategory)),
+    ("trade_good_type", Some(Item::TradeGoodType)),
     ("trade_market", None),
     ("trade_route", None),
     ("travel_option", Some(Item::TravelOption)),

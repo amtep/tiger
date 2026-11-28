@@ -1,0 +1,210 @@
+use crate::block::Block;
+use crate::ck3::modif::ModifKinds;
+use crate::db::{Db, DbKind};
+use crate::everything::Everything;
+use crate::game::GameFlags;
+use crate::helpers::{TigerHashMap, TigerHashSet};
+use crate::item::{Item, ItemLoader};
+use crate::modif::validate_modifs;
+use crate::report::{ErrorKey, err, fatal, untidy, warn};
+use crate::token::Token;
+use crate::validate::validate_color;
+use crate::validator::Validator;
+
+#[derive(Clone, Debug)]
+pub struct TradeGoodType {}
+
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Ck3, Item::TradeGoodType, TradeGoodType::add)
+}
+
+impl TradeGoodType {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::TradeGoodType, key, block, Box::new(Self {}));
+    }
+}
+
+impl DbKind for TradeGoodType {
+    fn validate(&self, key: &Token, block: &Block, data: &Everything) {
+        let mut vd = Validator::new(block, data);
+
+        data.verify_exists(Item::Localization, key);
+        let loca = format!("{key}_desc");
+        data.verify_exists_implied(Item::Localization, &loca, key);
+        data.verify_icon("NGameIcons|TRADE_GOOD_TYPE_ICON_PATH", key, ".dds");
+
+        // The docs say it's an integer, but vanilla uses fractions
+        vd.req_field("base_price");
+        vd.field_numeric("base_price");
+        vd.field_validated_block("origin", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.req_tokens_integers_exactly(2);
+        });
+        // The docs say it's a flag key; vanilla doesn't use it
+        vd.field_value("category");
+        vd.field_bool("is_basic");
+    }
+}
+
+/// The suffixes of the modifiers generated for each trade good category.
+const CATEGORY_MODIF_SUFFIXES: &[&str] = &[
+    "_buy_price_add",
+    "_buy_price_mult",
+    "_sell_price_add",
+    "_sell_price_mult",
+    "_production_mult",
+    "_xp_gain_add",
+    "_xp_gain_mult",
+    "_xp_decline_add",
+    "_xp_decline_mult",
+];
+
+#[derive(Clone, Debug)]
+pub struct TradeGoodCategory {}
+
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Ck3, Item::TradeGoodCategory, TradeGoodCategory::add)
+}
+
+impl TradeGoodCategory {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::TradeGoodCategory, key, block, Box::new(Self {}));
+    }
+
+    /// The trade good types of a category, in the documented and the vanilla form.
+    fn trade_goods(block: &Block) -> impl Iterator<Item = &Token> {
+        block
+            .iter_values()
+            .chain(block.get_field_blocks("trade_goods").into_iter().flat_map(Block::iter_values))
+    }
+
+    /// The modifier blocks of a category.
+    fn modif_blocks(block: &Block) -> Vec<&Block> {
+        let mut blocks = block.get_field_blocks("per_level_interval");
+        blocks.extend(block.get_field_blocks("milestone_interval"));
+        if let Some(levels) = block.get_field_block("levels") {
+            for (_, level) in levels.iter_definitions() {
+                blocks.extend(level.get_field_blocks("character_modifier"));
+            }
+        }
+        blocks
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        // Go in load order, so that reports point at the later category
+        let mut categories: Vec<_> = db.iter_key_block(Item::TradeGoodCategory).collect();
+        categories.sort_by_key(|(key, _)| key.loc);
+
+        // A trade good type can be in only one need-type category
+        let mut need_goods: TigerHashMap<&str, &Token> = TigerHashMap::default();
+        for (_, block) in &categories {
+            if block.get_field_bool("need").unwrap_or(false) {
+                for good in Self::trade_goods(block) {
+                    if let Some(&other) = need_goods.get(good.as_str()) {
+                        let msg = format!("trade good type {good} is in two need-type categories");
+                        err(ErrorKey::Conflict)
+                            .msg(msg)
+                            .loc(good)
+                            .loc_msg(other, "other one")
+                            .push();
+                    } else {
+                        need_goods.insert(good.as_str(), good);
+                    }
+                }
+            }
+        }
+
+        // From a vanilla comment: "a category that names another in its modifiers must come after
+        // it, or the game may crash"
+        let order: TigerHashMap<&str, (usize, &Token)> =
+            categories.iter().enumerate().map(|(i, (key, _))| (key.as_str(), (i, *key))).collect();
+        for (i, (key, block)) in categories.iter().enumerate() {
+            for modifs in Self::modif_blocks(block) {
+                for (modif, _) in modifs.iter_assignments() {
+                    let Some(name) = CATEGORY_MODIF_SUFFIXES
+                        .iter()
+                        .find_map(|sfx| modif.as_str().strip_suffix(sfx))
+                    else {
+                        continue;
+                    };
+                    if let Some(&(j, other)) = order.get(name)
+                        && j > i
+                    {
+                        let msg = format!(
+                            "{modif} names trade good category {other}, which comes after {key}"
+                        );
+                        let info = "the game may crash; a category must come after the categories its modifiers name";
+                        fatal(ErrorKey::Crash)
+                            .msg(msg)
+                            .info(info)
+                            .loc(modif)
+                            .loc_msg(other, "defined here")
+                            .push();
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl DbKind for TradeGoodCategory {
+    fn validate(&self, key: &Token, block: &Block, data: &Everything) {
+        let mut vd = Validator::new(block, data);
+
+        data.verify_exists(Item::Localization, key);
+        let loca = format!("{key}_desc");
+        data.verify_exists_implied(Item::Localization, &loca, key);
+        data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, ".dds");
+        data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, "_small.dds");
+
+        vd.field_bool("need");
+        vd.field_validated_block("color", validate_color);
+
+        // The docs list the trade good types directly in the category, but vanilla puts them in
+        // a `trade_goods` block.
+        let mut seen: TigerHashSet<&Token> = TigerHashSet::default();
+        for good in Self::trade_goods(block) {
+            data.verify_exists(Item::TradeGoodType, good);
+            if let Some(&other) = seen.get(good) {
+                let msg = format!("trade good type {good} is listed twice");
+                untidy(ErrorKey::DuplicateItem)
+                    .msg(msg)
+                    .loc(good)
+                    .loc_msg(other, "first one")
+                    .push();
+            } else {
+                seen.insert(good);
+            }
+        }
+        vd.values();
+        // undocumented
+        vd.field_block("trade_goods");
+
+        let has_levels = block.has_key("levels");
+        for name in &["per_level_interval", "milestone_interval"] {
+            if !has_levels && let Some(key) = block.get_key(name) {
+                let msg = format!("`{name}` needs the category to have `levels`");
+                warn(ErrorKey::FieldMissing).msg(msg).loc(key).push();
+            }
+        }
+        vd.field_validated_block("per_level_interval", |block, data| {
+            let vd = Validator::new(block, data);
+            validate_modifs(block, data, ModifKinds::Character, vd);
+        });
+        vd.multi_field_validated_block("milestone_interval", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.field_integer_range("every_level", 1..);
+            validate_modifs(block, data, ModifKinds::Character, vd);
+        });
+        vd.field_validated_block("levels", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.unknown_block_fields(|_, block| {
+                let mut vd = Validator::new(block, data);
+                vd.field_validated_block("character_modifier", |block, data| {
+                    let vd = Validator::new(block, data);
+                    validate_modifs(block, data, ModifKinds::Character, vd);
+                });
+            });
+        });
+    }
+}
