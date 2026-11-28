@@ -474,7 +474,7 @@ impl Character {
                         }
                         return Some((AddSpouse, value.clone()));
                     }
-                    "add_concubine" => {
+                    "add_concubine" | "create_betrothal" | "create_betrothal_matrilineal" => {
                         data.characters.verify_exists_gender(value, gender.flip());
                         if data.item_exists(Item::Character, value.as_str()) {
                             data.characters.verify_alive(value, date);
@@ -482,7 +482,7 @@ impl Character {
                         return None;
                     }
                     "remove_spouse" => return Some((RemoveSpouse, value.clone())),
-                    "remove_concubine" => {
+                    "remove_concubine" | "break_betrothal" => {
                         data.verify_exists(Item::Character, value);
                         return None;
                     }
