@@ -533,7 +533,7 @@
     ("GetTradeGoodCategory", Args::Args(&[IType(Item::TradeGoodCategory)]), Ck3(TradeGoodCategory)),
     ("GetTradeGoodCategoryXpThreshold", Args::Args(&[]), CFixedPoint),
     ("GetTradeGoodType", Args::Args(&[IType(Item::TradeGoodType)]), Ck3(TradeGoodType)),
-    ("GetTradeTaskType", Args::Args(&[DType(Unknown)]), void),
+    ("GetTradeTaskType", Args::Args(&[IType(Item::TradeTask)]), void),
     ("GetTrait", Args::Args(&[IType(Item::Trait)]), Ck3(Trait)),
     ("GetTraitGroup", Args::Args(&[DType(Unknown)]), Ck3(TraitGroup)),
     ("GetTraits", Args::Args(&[]), Unknown),

@@ -2988,8 +2988,7 @@ pub fn validate_assign_trader(
     vd.req_field("character");
     vd.field_target("character", sc, Scopes::Character);
     vd.req_field("task");
-    // TODO: 1.21 check the trade task once common/trade_tasks is loaded
-    vd.field_value("task");
+    vd.field_item("task", Item::TradeTask);
 }
 
 /// `build_random_district_building` and the other effects that take a `district`

@@ -288,3 +288,86 @@ impl DbKind for CountyPotentialTradeGoods {
         }
     }
 }
+
+#[derive(Clone, Debug)]
+pub struct TradeTask {}
+
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Ck3, Item::TradeTask, TradeTask::add)
+}
+
+impl TradeTask {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::TradeTask, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        // The game binary: "common/trade_tasks expects exactly one default entry, found {}"
+        let mut tasks: Vec<_> = db.iter_key_block(Item::TradeTask).collect();
+        tasks.sort_by_key(|(key, _)| key.loc);
+        let mut first: Option<&Token> = None;
+        for (_, block) in &tasks {
+            if block.get_field_bool("default").unwrap_or(false)
+                && let Some(default) = block.get_key("default")
+            {
+                if let Some(other) = first {
+                    let msg = "only one trade task can have `default = yes`";
+                    err(ErrorKey::Conflict)
+                        .msg(msg)
+                        .loc(default)
+                        .loc_msg(other, "other one")
+                        .push();
+                } else {
+                    first = Some(default);
+                }
+            }
+        }
+        if first.is_none()
+            && let Some((key, _)) = tasks.first()
+        {
+            let msg = "no trade task has `default = yes`";
+            let info = "the game expects exactly one";
+            err(ErrorKey::FieldMissing).msg(msg).info(info).loc(*key).push();
+        }
+    }
+}
+
+/// The aptitude levels that `scaling_modifiers` is keyed by, from the comment in vanilla's
+/// `common/trade_tasks/00_trade_tasks.txt`
+const APTITUDE_LEVELS: &[&str] = &["terrible", "poor", "average", "good", "excellent"];
+
+// There is no .info file; this follows vanilla and its comments.
+impl DbKind for TradeTask {
+    fn validate(&self, key: &Token, block: &Block, data: &Everything) {
+        let mut vd = Validator::new(block, data);
+
+        // The game binary reports a missing name and description. TODO: verify the keys, and
+        // that `_gui_name`, a suffix in the binary, is the task's; only tasks have it in vanilla
+        data.verify_exists(Item::Localization, key);
+        for sfx in &["_desc", "_gui_name"] {
+            let loca = format!("{key}{sfx}");
+            data.verify_exists_implied(Item::Localization, &loca, key);
+        }
+
+        vd.field_bool("default");
+        // TODO: verify the scope; vanilla uses the trader's skills and `assigned_trade_route`
+        vd.field_script_value_rooted("aptitude", Scopes::Character);
+        vd.field_validated_block("aptitude_level_breakpoints", |block, data| {
+            let mut vd = Validator::new(block, data);
+            for token in vd.values() {
+                token.expect_number();
+            }
+        });
+        vd.field_item("icon", Item::File);
+        vd.field_item("animation", Item::PortraitAnimation);
+        vd.field_validated_block("scaling_modifiers", |block, data| {
+            let mut vd = Validator::new(block, data);
+            for level in APTITUDE_LEVELS {
+                vd.field_validated_block(level, |block, data| {
+                    let vd = Validator::new(block, data);
+                    validate_modifs(block, data, ModifKinds::TradeRoute, vd);
+                });
+            }
+        });
+    }
+}

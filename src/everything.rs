@@ -31,7 +31,7 @@ use crate::ck3::data::{
     provinces::Ck3Provinces,
     title_history::TitleHistories,
     titles::Titles,
-    trade::TradeGoodCategory,
+    trade::{TradeGoodCategory, TradeTask},
     traits::Traits,
     wars::Wars,
 };
@@ -800,6 +800,7 @@ impl Everything {
         s.spawn(|_| NameEquivalency::validate_all(&self.database, self));
         s.spawn(|_| SpiritualFulfillmentType::validate_all(&self.database, self));
         s.spawn(|_| TradeGoodCategory::validate_all(&self.database, self));
+        s.spawn(|_| TradeTask::validate_all(&self.database, self));
     }
 
     #[cfg(feature = "vic3")]

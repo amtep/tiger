@@ -241,7 +241,7 @@
     ("GetTollLevel", Args::Args(&[IType(Item::TollLevel)]), Ck3(TollLevel)),
     ("GetTradeGoodCategory", Args::Args(&[IType(Item::TradeGoodCategory)]), Ck3(TradeGoodCategory)),
     ("GetTradeGoodType", Args::Args(&[IType(Item::TradeGoodType)]), Ck3(TradeGoodType)),
-    ("GetTradeTaskType", Args::Args(&[DType(Unknown)]), Ck3(TradeTaskType)),
+    ("GetTradeTaskType", Args::Args(&[IType(Item::TradeTask)]), Ck3(TradeTaskType)),
     ("GetTrait", Args::Args(&[IType(Item::Trait)]), Ck3(Trait)),
     ("GetTraitForIndex", Args::Args(&[DType(Unknown)]), Ck3(Trait)),
     ("GetTraitGroup", Args::Args(&[DType(Unknown)]), Ck3(TraitGroup)),
