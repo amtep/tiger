@@ -4,8 +4,10 @@ use std::sync::Arc;
 
 use crate::block::Block;
 use crate::ck3::data::provinces::ProvId;
+use crate::ck3::data::title_types::{
+    TitleType, validate_personal_relation, validate_title_properties,
+};
 use crate::context::ScopeContext;
-use crate::desc::validate_desc;
 use crate::everything::Everything;
 use crate::fileset::{FileEntry, FileHandler};
 use crate::helpers::{TigerHashMap, dup_error};
@@ -16,7 +18,6 @@ use crate::report::{ErrorKey, err, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
-use crate::validate::validate_possibly_named_color;
 use crate::validator::Validator;
 use crate::variables::Variables;
 
@@ -81,7 +82,7 @@ impl Display for Tier {
 impl Titles {
     pub fn load_item(
         &mut self,
-        key: Token,
+        key: &Token,
         block: &Block,
         parent: Option<&'static str>,
         is_county_capital: bool,
@@ -89,12 +90,12 @@ impl Titles {
         if let Some(other) = self.titles.get(key.as_str())
             && other.key.loc.kind >= key.loc.kind
         {
-            dup_error(&key, &other.key, "title");
+            dup_error(key, &other.key, "title");
         }
         let title = Arc::new(Title::new(key.clone(), block.clone(), parent, is_county_capital));
         self.titles.insert(key.as_str(), Arc::clone(&title));
 
-        let parent_tier = Tier::try_from(&key).unwrap(); // guaranteed by caller
+        let parent_tier = Tier::try_from(key).unwrap(); // guaranteed by caller
         if parent_tier == Tier::Barony {
             if let Some(provid) = block.get_field_integer("province") {
                 if let Ok(provid) = ProvId::try_from(provid) {
@@ -106,7 +107,7 @@ impl Titles {
                         .push();
                 }
             } else {
-                err(ErrorKey::Validation).msg("barony without province id").loc(&key).push();
+                err(ErrorKey::Validation).msg("barony without province id").loc(key).push();
             }
         }
 
@@ -117,12 +118,9 @@ impl Titles {
                     let msg = format!("can't put a {tier} inside a {parent_tier}");
                     err(ErrorKey::TitleTier).msg(msg).loc(k).push();
                 }
-                self.load_item(k.clone(), block, Some(key.as_str()), is_county_capital);
+                self.load_item(k, block, Some(key.as_str()), is_county_capital);
                 is_county_capital = false;
             }
-        }
-        if is_county_capital && !block.get_field_bool("landless").unwrap_or(false) {
-            err(ErrorKey::Validation).msg("county with no baronies!").loc(key).push();
         }
     }
 
@@ -191,7 +189,7 @@ impl FileHandler<Block> for Titles {
     fn handle_file(&mut self, _entry: &FileEntry, mut block: Block) {
         for (key, block) in block.drain_definitions_warn() {
             if Tier::try_from(&key).is_ok() {
-                self.load_item(key, &block, None, false);
+                self.load_item(&key, &block, None, false);
             } else {
                 warn(ErrorKey::Validation).msg("expected title").loc(key).push();
             }
@@ -240,35 +238,39 @@ impl Title {
         let mut vd = Validator::new(&self.block, data);
         let mut sc = ScopeContext::new(Scopes::Character, &self.key);
 
-        vd.field_validated("color", validate_possibly_named_color);
+        vd.field_item("type", Item::TitleType);
+        // The game binary: "Title template '{}' is given the title type '{}' but its key prefix
+        // '{}' implied title type '{}'."
+        if let Some(itype) = self.block.get_field_value("type")
+            && let Some((implied, _)) = TitleType::implied_by(&self.key, data)
+            && implied.as_str() != itype.as_str()
+        {
+            let msg = format!("title type {itype} differs from {implied}, which the key implies");
+            warn(ErrorKey::Conflict).msg(msg).loc(itype).loc_msg(implied, "implied type").push();
+        }
+        validate_title_properties(&mut vd);
         vd.advice_field("color2", "no longer used");
-        vd.field_bool("figurehead");
-        vd.field_bool("allow_domicile");
-        vd.field_bool("definite_form");
-        vd.field_bool("ruler_uses_title_name");
-        vd.field_bool("can_be_named_after_dynasty");
-        vd.field_bool("landless");
-        vd.field_bool("require_landless");
-        vd.field_bool("no_automatic_claims");
-        vd.field_bool("always_follows_primary_heir");
-        vd.field_bool("destroy_if_invalid_heir");
-        vd.field_bool("destroy_on_succession");
-        vd.field_bool("delete_on_destroy");
-        vd.field_bool("delete_on_gain_same_tier");
         vd.field_bool("de_jure_drift_disabled");
         vd.field_bool("ignore_titularity_for_title_weighting");
-        vd.field_bool("noble_family");
-        vd.field_bool("nomad");
-        vd.field_bool("can_use_nomadic_naming");
         vd.field_item("dlc_feature", Item::DlcFeature);
 
-        let mut sc_entry = ScopeContext::new(Scopes::Character, &self.key);
-        sc_entry.define_name("target", Scopes::Character, &self.key);
-        sc_entry.define_name("title", Scopes::LandedTitle, &self.key);
-        sc_entry.define_name("liege", Scopes::Character, &self.key);
-        sc_entry.define_name("vassal", Scopes::Character, &self.key);
-        vd.field_validated_sc("personal_relation_entry", &mut sc_entry, validate_desc);
-        vd.field_trigger_rooted("personal_relation_vassal", Tooltipped::No, Scopes::Character);
+        validate_personal_relation(&mut vd, &self.key);
+
+        if self.tier == Tier::Duchy {
+            if let Some(token) = vd.field_value("market_capital") {
+                data.verify_exists(Item::Title, token);
+                if Tier::try_from(token) != Ok(Tier::Barony) {
+                    let msg = "market capital must be a barony";
+                    err(ErrorKey::TitleTier).msg(msg).loc(token).push();
+                } else if !data.titles.is_de_jure(self.key.as_str(), token.as_str()) {
+                    // The docs: "in a County that is a de jure vassal of the Duchy"
+                    let msg = format!("market capital `{token}` is not in de jure `{}`", self.key);
+                    warn(ErrorKey::TitleTier).msg(msg).loc(token).push();
+                }
+            }
+        } else {
+            vd.ban_field("market_capital", || "duchies");
+        }
 
         vd.advice_field(
             "male_names",
@@ -321,6 +323,9 @@ impl Title {
                 has_de_jure_land = true;
             }
         });
+        if self.tier == Tier::County && !has_de_jure_land && !self.is_landless(data) {
+            err(ErrorKey::Validation).msg("county with no baronies!").loc(&self.key).push();
+        }
         // Check capital after the above loop, to have the has_de_jure_land result.
         if let Some(token) = vd.field_value("capital") {
             data.verify_exists(Item::Title, token);
@@ -335,6 +340,17 @@ impl Title {
                 warn(ErrorKey::TitleTier).msg(msg).loc(token).push();
             }
         }
+    }
+
+    /// Landless titles, by their own setting or their title type's, need no land
+    fn is_landless(&self, data: &Everything) -> bool {
+        self.block
+            .get_field_bool("landless")
+            .or_else(|| {
+                let (_, block) = TitleType::of_title(&self.key, &self.block, data)?;
+                block.get_field_block("properties")?.get_field_bool("landless")
+            })
+            .unwrap_or(false)
     }
 
     fn capital_of(&self) -> Option<&str> {

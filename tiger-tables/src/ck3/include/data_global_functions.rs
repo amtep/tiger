@@ -526,7 +526,7 @@
     ("GetTimeAnyoneUnpause", Args::Args(&[]), int32),
     ("GetTimeBetweenDates", Args::Args(&[DType(Date), DType(Date)]), CString),
     ("GetTimeDifferenceWithDays", Args::Args(&[DType(int32)]), CString),
-    ("GetTitleType", Args::Args(&[DType(Unknown)]), Ck3(TitleType)),
+    ("GetTitleType", Args::Args(&[IType(Item::TitleType)]), Ck3(TitleType)),
     ("GetToggleCompanionAICommand", Args::Args(&[]), Ck3(Command)),
     ("GetTollLevel", Args::Args(&[IType(Item::TollLevel)]), Ck3(TollLevel)),
     ("GetTotalDaysInMonth", Args::Args(&[DType(Unknown)]), int32),

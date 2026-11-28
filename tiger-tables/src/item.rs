@@ -450,6 +450,7 @@ pub enum Item {
     #[cfg(feature = "ck3")] Tenet,
     #[cfg(feature = "ck3")] Title,
     #[cfg(feature = "ck3")] TitleHistory,
+    #[cfg(feature = "ck3")] TitleType,
     #[cfg(feature = "ck3")] TollLevel,
     #[cfg(feature = "ck3")] TradeGoodCategory,
     #[cfg(feature = "ck3")] TradeGoodGraphics,
@@ -1703,6 +1704,8 @@ impl Item {
             Item::Title => "common/landed_titles/",
             #[cfg(feature = "ck3")]
             Item::TitleHistory => "history/titles/",
+            #[cfg(feature = "ck3")]
+            Item::TitleType => "common/title_types/",
             #[cfg(feature = "ck3")]
             Item::TollLevel => "common/trade/trade_market_toll_levels/",
             #[cfg(feature = "ck3")]
