@@ -1,4 +1,5 @@
 use crate::block::Block;
+use crate::ck3::data::titles::Tier;
 use crate::ck3::modif::ModifKinds;
 use crate::context::ScopeContext;
 use crate::db::{Db, DbKind};
@@ -239,5 +240,51 @@ impl DbKind for TollLevel {
             sc.define_name("trade_market", Scopes::TradeMarket, key);
             sc
         });
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct CountyPotentialTradeGoods {}
+
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Ck3, Item::CountyPotentialTradeGoods, CountyPotentialTradeGoods::add)
+}
+
+impl CountyPotentialTradeGoods {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::CountyPotentialTradeGoods, key, block, Box::new(Self {}));
+    }
+}
+
+impl DbKind for CountyPotentialTradeGoods {
+    fn validate(&self, key: &Token, block: &Block, data: &Everything) {
+        let mut vd = Validator::new(block, data);
+
+        // The docs say every trade good type should have an entry here, but vanilla leaves out the
+        // goods that only buildings produce, through their production modifiers, so that isn't checked
+        data.verify_exists(Item::TradeGoodType, key);
+
+        vd.field_block("counties");
+        if let Some(block) = block.get_field_block("counties") {
+            let mut vd = Validator::new(block, data);
+            let mut seen: TigerHashSet<&Token> = TigerHashSet::default();
+            for token in vd.values() {
+                data.verify_exists(Item::Title, token);
+                if Tier::try_from(token).is_ok_and(|tier| tier != Tier::County) {
+                    let msg = "expected a county";
+                    err(ErrorKey::TitleTier).msg(msg).loc(token).push();
+                }
+                if let Some(&other) = seen.get(token) {
+                    let msg = format!("county {token} is listed twice");
+                    untidy(ErrorKey::DuplicateItem)
+                        .msg(msg)
+                        .loc(token)
+                        .loc_msg(other, "first one")
+                        .push();
+                } else {
+                    seen.insert(token);
+                }
+            }
+        }
     }
 }

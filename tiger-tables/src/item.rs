@@ -285,6 +285,7 @@ pub enum Item {
     #[cfg(feature = "ck3")] CouncilTask,
     #[cfg(feature = "ck3")] Countermeasure,
     #[cfg(feature = "ck3")] CountermeasureParameter,
+    #[cfg(feature = "ck3")] CountyPotentialTradeGoods,
     #[cfg(feature = "ck3")] CourtPosition,
     #[cfg(feature = "ck3")] CourtPositionTask,
     #[cfg(feature = "ck3")] CourtSceneCulture,
@@ -1367,6 +1368,8 @@ impl Item {
             Item::Countermeasure => "common/schemes/scheme_countermeasures/",
             #[cfg(feature = "ck3")]
             Item::CountermeasureParameter => "common/schemes/scheme_countermeasures/",
+            #[cfg(feature = "ck3")]
+            Item::CountyPotentialTradeGoods => "common/trade/county_potential_trade_goods/",
             #[cfg(feature = "ck3")]
             Item::CourtPosition => "common/court_positions/types/",
             #[cfg(feature = "ck3")]
