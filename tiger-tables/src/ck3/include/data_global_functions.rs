@@ -528,7 +528,7 @@
     ("GetTimeDifferenceWithDays", Args::Args(&[DType(int32)]), CString),
     ("GetTitleType", Args::Args(&[DType(Unknown)]), Ck3(TitleType)),
     ("GetToggleCompanionAICommand", Args::Args(&[]), Ck3(Command)),
-    ("GetTollLevel", Args::Args(&[DType(Unknown)]), Ck3(TollLevel)),
+    ("GetTollLevel", Args::Args(&[IType(Item::TollLevel)]), Ck3(TollLevel)),
     ("GetTotalDaysInMonth", Args::Args(&[DType(Unknown)]), int32),
     ("GetTradeGoodCategory", Args::Args(&[IType(Item::TradeGoodCategory)]), Ck3(TradeGoodCategory)),
     ("GetTradeGoodCategoryXpThreshold", Args::Args(&[]), CFixedPoint),

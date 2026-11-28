@@ -533,8 +533,7 @@ const SCOPE_PREFIX: &[(Scopes, &str, Scopes, ArgumentValue)] = {
         (Scopes::None, "title", Scopes::LandedTitle, Item(Item::Title)),
         // TODO: 1.21 Item::TitleType once common/title_types is loaded
         (Scopes::None, "title_type", Scopes::TitleType, UncheckedValue),
-        // TODO: 1.21 Item::TollLevel once common/trade/trade_market_toll_levels is loaded
-        (Scopes::None, "toll_level", Scopes::TollLevel, UncheckedValue),
+        (Scopes::None, "toll_level", Scopes::TollLevel, Item(Item::TollLevel)),
         (
             Scopes::Character,
             "top_participant_group",

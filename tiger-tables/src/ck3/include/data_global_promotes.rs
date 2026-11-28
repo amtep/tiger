@@ -238,7 +238,7 @@
     ("GetTerrain", Args::Args(&[IType(Item::Terrain)]), Ck3(Terrain)),
     ("GetTitleByKey", Args::Args(&[IType(Item::Title)]), Ck3(Title)),
     ("GetTitleType", Args::Args(&[DType(Unknown)]), Ck3(TitleType)),
-    ("GetTollLevel", Args::Args(&[DType(Unknown)]), Ck3(TollLevel)),
+    ("GetTollLevel", Args::Args(&[IType(Item::TollLevel)]), Ck3(TollLevel)),
     ("GetTradeGoodCategory", Args::Args(&[IType(Item::TradeGoodCategory)]), Ck3(TradeGoodCategory)),
     ("GetTradeGoodType", Args::Args(&[IType(Item::TradeGoodType)]), Ck3(TradeGoodType)),
     ("GetTradeTaskType", Args::Args(&[DType(Unknown)]), Ck3(TradeTaskType)),
