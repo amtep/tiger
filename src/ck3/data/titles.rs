@@ -258,7 +258,12 @@ impl Title {
         // title history, but that seems to be optional.
         data.verify_exists(Item::Localization, &self.key);
         let loca = format!("{}_adj", &self.key);
-        if self.tier > Tier::Barony {
+        // Without `_adj`, the game shows the name without tier or article. That reads well for
+        // house titles, e.g. "Gaon Company", but not for the others (tested in 1.21).
+        let house_title = TitleType::of_title(&self.key, &self.block, data)
+            .and_then(|(_, block)| block.get_field_bool("house_title"))
+            .unwrap_or(false);
+        if self.tier > Tier::Barony && !house_title {
             data.verify_exists_implied(Item::Localization, &loca, &self.key);
         } else {
             data.mark_used(Item::Localization, &loca);
@@ -283,6 +288,26 @@ impl Title {
         {
             let msg = format!("title type {itype} differs from {implied}, which the key implies");
             warn(ErrorKey::Conflict).msg(msg).loc(itype).loc_msg(implied, "implied type").push();
+        }
+        // The docs: "Any properties defined after this 'type = bla' definition will override the
+        // title type's properties". The title type's properties override those before it, too
+        // (tested in 1.21).
+        if self.block.has_key("type")
+            && let Some((itype, type_block)) = TitleType::of_title(&self.key, &self.block, data)
+            && let Some(properties) = type_block.get_field_block("properties")
+        {
+            for field in self.block.iter_fields().take_while(|field| !field.key().is("type")) {
+                if let Some(other) = properties.get_key(field.key().as_str()) {
+                    let msg = format!("`{}` before `type` is overridden by {itype}", field.key());
+                    let info = "properties after `type` override the title type's";
+                    warn(ErrorKey::Conflict)
+                        .msg(msg)
+                        .info(info)
+                        .loc(field.key())
+                        .loc_msg(other, "title type's property")
+                        .push();
+                }
+            }
         }
         validate_title_properties(&mut vd);
         vd.advice_field("color2", "no longer used");
