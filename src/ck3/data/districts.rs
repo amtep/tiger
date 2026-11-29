@@ -75,7 +75,7 @@ impl DistrictType {
         // being defined as valid for districts in different slots."
         let mut slots: TigerHashMap<&str, (&str, &Token)> = TigerHashMap::default();
         for (_, block) in &districts {
-            let slot = block.get_field_value("type").map_or("regular", Token::as_str);
+            let slot = Self::kind(block);
             for start in Self::buildings(block) {
                 for building in building_line(db, start) {
                     match slots.get(building.as_str()) {
@@ -107,8 +107,9 @@ impl DbKind for DistrictType {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // TODO: verify the key; the docs name no loc, but the GUI shows `[DistrictType.GetName]`,
-        // and vanilla has this key for every district
+        // TODO: verify the key; the docs name no loc, but the GUI shows
+        // `[DistrictType.GetNameNoTooltip]`, loc uses `GetDistrictType(...).GetName`, and vanilla
+        // has this key for every district
         data.verify_exists(Item::Localization, key);
         // The game binary has HasGameplayDescription and HasFlavorDescription, and the suffix
         // `_desc_flavor`

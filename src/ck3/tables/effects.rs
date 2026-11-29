@@ -143,7 +143,6 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
         "add_great_building_slot",
         Removed("1.21", "replaced by `add_great_district_slot`"),
     ),
-    // TODO: check that these are great districts
     (Scopes::Province, "add_great_district", Vv(validate_great_district)),
     (Scopes::Province, "add_great_district_slot", Vv(validate_great_district)),
     (Scopes::Faith, "add_holy_site", Vbv(validate_holy_site_target)),
@@ -244,16 +243,8 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
         "add_special_building_slot",
         Removed("1.21", "replaced by `add_special_district_slot`"),
     ),
-    (
-        Scopes::Province,
-        "add_special_district",
-        ScopeOrItem(Scopes::DistrictType, Item::DistrictType),
-    ),
-    (
-        Scopes::Province,
-        "add_special_district_slot",
-        ScopeOrItem(Scopes::DistrictType, Item::DistrictType),
-    ),
+    (Scopes::Province, "add_special_district", Vv(validate_special_district)),
+    (Scopes::Province, "add_special_district_slot", Vv(validate_special_district)),
     (Scopes::Culture, "add_spread_progress", ScriptValue),
     (Scopes::Culture, "add_spread_progress_time", ScriptValue),
     (Scopes::Character, "add_stewardship_skill", ScriptValue),
@@ -1204,7 +1195,6 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
         "set_great_building_slot",
         Removed("1.21", "replaced by `set_great_district_slot`"),
     ),
-    // TODO: check that these are great districts
     (Scopes::Province, "set_great_district", Vv(validate_great_district)),
     (Scopes::Province, "set_great_district_slot", Vv(validate_great_district)),
     (Scopes::GreatHolyWar, "set_great_holy_war_target", Vb(validate_set_ghw_target)),

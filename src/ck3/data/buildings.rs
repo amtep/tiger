@@ -441,7 +441,12 @@ fn validate_modifiers(vd: &mut Validator, is_duchy_capital: bool) {
     vd.multi_field_validated_block("character_potential_trade_good_modifier", |block, data| {
         validate_potential_trade_good_modifier(block, data, character);
     });
-    vd.advice_field("character_faith_modifier", "removed in 1.20");
+    // 1.20 removed it, and the game binary has `character_rite_modifier` and not
+    // `character_faith_modifier`
+    vd.advice_field(
+        "character_faith_modifier",
+        "docs say `character_faith_modifier` but it's `character_rite_modifier`",
+    );
 
     vd.multi_field_validated_block("province_modifier", |block, data| {
         validate_plain_modifier(block, data, province);

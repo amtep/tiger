@@ -3028,6 +3028,17 @@ pub fn validate_entrepot_district(
     validate_district_of_type(vd, Some(sc), "entrepot");
 }
 
+/// `add_special_district` and `add_special_district_slot`, which the docs say add a special
+/// district
+pub fn validate_special_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "special");
+}
+
 /// Without `sc`, only district type keys are accepted
 fn validate_district_of_type(mut vd: ValueValidator, sc: Option<&mut ScopeContext>, kind: &str) {
     if let Some(sc) = sc {
