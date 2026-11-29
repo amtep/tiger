@@ -88,7 +88,9 @@ impl DbKind for Scheme {
 
         vd.field_item("skill", Item::Skill);
 
-        vd.field_choice("category", &["personal", "contract", "hostile", "political"]);
+        // `trade` is undocumented here, but the 1.21 modifiers log has its category modifiers,
+        // e.g. `trade_scheme_phase_duration_add`
+        vd.field_choice("category", &["personal", "contract", "hostile", "political", "trade"]);
         vd.req_field("target_type");
         vd.field_choice("target_type", &["character", "title", "culture", "faith", "nothing"]);
 
@@ -183,6 +185,8 @@ impl DbKind for Scheme {
             "on_monthly",
             "on_semiyearly",
             "on_invalidated",
+            // undocumented, but in the game binary
+            "on_push_for_advantages",
         ] {
             vd.field_effect_builder(field, Tooltipped::No, |key| {
                 let extra = &[("scheme", Scopes::Scheme), ("artifact", Scopes::Artifact)];
