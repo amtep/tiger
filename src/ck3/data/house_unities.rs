@@ -41,6 +41,9 @@ impl DbKind for HouseUnity {
         vd.req_field("default_value");
         vd.field_integer("default_value");
         vd.field_integer("min_value");
+        // undocumented, but vanilla sets it in every house unity, and the 1.21 GUI shows it
+        // with HouseUnityType.GetIcon
+        vd.field_item("icon", Item::File);
 
         vd.unknown_block_fields(|token, block| {
             validate_stage(token, block, data);
