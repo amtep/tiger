@@ -346,6 +346,8 @@ pub enum Item {
     #[cfg(feature = "ck3")] GuestSystem,
     #[cfg(feature = "ck3")] HeadDetermination,
     #[cfg(feature = "ck3")] HoldingParameter,
+    #[cfg(feature = "ck3")] HoldingSprawlGraphics,
+    #[cfg(feature = "ck3")] HoldingSprawlPattern,
     #[cfg(feature = "ck3")] HoldingType,
     #[cfg(feature = "ck3")] HolyOrderType,
     #[cfg(feature = "ck3")] HolySiteParameter,
@@ -1496,6 +1498,10 @@ impl Item {
             Item::HeadDetermination => "common/culture/pillars/",
             #[cfg(feature = "ck3")]
             Item::HoldingParameter => "common/holdings/",
+            #[cfg(feature = "ck3")]
+            Item::HoldingSprawlGraphics => "common/holding_sprawl_graphics/",
+            #[cfg(feature = "ck3")]
+            Item::HoldingSprawlPattern => "common/holding_sprawl_patterns/",
             #[cfg(feature = "ck3")]
             Item::HoldingType => "common/holdings/",
             #[cfg(feature = "ck3")]

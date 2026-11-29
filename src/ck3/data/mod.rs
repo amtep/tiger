@@ -44,6 +44,7 @@ pub mod gamerules;
 pub mod government;
 pub mod graphical_unit_types;
 pub mod greatprojects;
+pub mod holding_sprawl;
 pub mod holdings;
 pub mod holyorders;
 pub mod holysites;
