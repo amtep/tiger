@@ -474,6 +474,7 @@ impl Character {
                         }
                         return Some((AddSpouse, value.clone()));
                     }
+                    // TODO: verify that betrothals need the opposite gender; the docs don't say
                     "add_concubine" | "create_betrothal" | "create_betrothal_matrilineal" => {
                         data.characters.verify_exists_gender(value, gender.flip());
                         if data.item_exists(Item::Character, value.as_str()) {
@@ -706,7 +707,17 @@ impl Character {
         vd.validate_history_blocks(|date, key, block, data| {
             let mut has_life_event = false;
             let mut has_spouse = false;
+            let mut has_betrothal = false;
             for (index, (key, bv)) in block.iter_assignments_and_definitions_warn().enumerate() {
+                // The docs say only one betrothal per date entry, and the game binary has "More
+                // than one betrothal entry"
+                if key.is("create_betrothal") || key.is("create_betrothal_matrilineal") {
+                    if has_betrothal {
+                        let msg = "only one betrothal can be created per date entry";
+                        warn(ErrorKey::History).msg(msg).loc(key).push();
+                    }
+                    has_betrothal = true;
+                }
                 if let Some((life_event_type, token)) =
                     Self::validate_life_event(date, gender, key, bv, data, &mut sc)
                 {

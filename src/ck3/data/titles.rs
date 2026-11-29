@@ -155,6 +155,17 @@ impl Titles {
         self.baronies.get(&prov).and_then(|b| b.capital_of())
     }
 
+    /// Return true iff the province is its de jure duchy's capital: the capital of the duchy's
+    /// capital county.
+    pub fn is_duchy_capital(&self, prov: ProvId) -> bool {
+        self.capital_of(prov)
+            .and_then(|county| Some((county, self.titles.get(county)?.parent?)))
+            .and_then(|(county, duchy)| Some((county, self.titles.get(duchy)?)))
+            .is_some_and(|(county, duchy)| {
+                duchy.tier == Tier::Duchy && duchy.capital_county() == Some(county)
+            })
+    }
+
     /// Return true iff the vassal title is in the de jure land of the liege title.
     /// A title is always in its own de jure.
     pub fn is_de_jure(&self, liege: &str, vassal: &str) -> bool {
@@ -230,7 +241,7 @@ impl Title {
         // The _pre is rarely defined even in vanilla
         let loca = format!("{}_pre", &self.key);
         data.mark_used(Item::Localization, &loca);
-        let definite_form = self.block.field_value_is("definite_form", "yes");
+        let definite_form = self.property("definite_form", data);
         if definite_form {
             data.localization.suggest(&format!("{}_article", &self.key), &self.key);
         }
@@ -263,9 +274,12 @@ impl Title {
                     let msg = "market capital must be a barony";
                     err(ErrorKey::TitleTier).msg(msg).loc(token).push();
                 } else if !data.titles.is_de_jure(self.key.as_str(), token.as_str()) {
-                    // The docs: "in a County that is a de jure vassal of the Duchy"
+                    // The docs: "in a County that is a de jure vassal of the Duchy", and the game
+                    // binary: "Market capital '{}' of '{}' isn't a barony with a holding in one of
+                    // its de jure counties; using the capital county's capital."
                     let msg = format!("market capital `{token}` is not in de jure `{}`", self.key);
-                    warn(ErrorKey::TitleTier).msg(msg).loc(token).push();
+                    let info = "the game uses the capital of the capital county instead";
+                    warn(ErrorKey::TitleTier).msg(msg).info(info).loc(token).push();
                 }
             }
         } else {
@@ -323,8 +337,15 @@ impl Title {
                 has_de_jure_land = true;
             }
         });
-        if self.tier == Tier::County && !has_de_jure_land && !self.is_landless(data) {
+        let landless = self.property("landless", data);
+        if self.tier == Tier::County && !has_de_jure_land && !landless {
             err(ErrorKey::Validation).msg("county with no baronies!").loc(&self.key).push();
+        }
+        // The game binary: "Landless title {} has no capital defined. Needed to ensure proper
+        // on-map location"
+        if self.tier > Tier::Barony && landless && !self.block.has_key("capital") {
+            let msg = "landless titles need a `capital`";
+            err(ErrorKey::FieldMissing).msg(msg).loc(&self.key).push();
         }
         // Check capital after the above loop, to have the has_de_jure_land result.
         if let Some(token) = vd.field_value("capital") {
@@ -342,15 +363,29 @@ impl Title {
         }
     }
 
-    /// Landless titles, by their own setting or their title type's, need no land
-    fn is_landless(&self, data: &Everything) -> bool {
+    /// A title property, from the title's own setting or else its title type's `properties`
+    fn property(&self, name: &str, data: &Everything) -> bool {
         self.block
-            .get_field_bool("landless")
+            .get_field_bool(name)
             .or_else(|| {
                 let (_, block) = TitleType::of_title(&self.key, &self.block, data)?;
-                block.get_field_block("properties")?.get_field_bool("landless")
+                block.get_field_block("properties")?.get_field_bool(name)
             })
             .unwrap_or(false)
+    }
+
+    /// The capital county of a duchy: its `capital`, else its first county. The docs give no
+    /// default, but with this one every vanilla road ends at a market capital.
+    fn capital_county(&self) -> Option<&str> {
+        self.block
+            .get_field_value("capital")
+            .or_else(|| self.first_vassal(Tier::County).map(|(key, _)| key))
+            .map(Token::as_str)
+    }
+
+    /// The first direct vassal title of the given tier
+    fn first_vassal(&self, tier: Tier) -> Option<(&Token, &Block)> {
+        self.block.iter_definitions().find(|(key, _)| Tier::try_from(*key) == Ok(tier))
     }
 
     fn capital_of(&self) -> Option<&str> {

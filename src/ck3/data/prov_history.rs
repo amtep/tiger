@@ -116,7 +116,12 @@ impl ProvinceHistory {
     }
 
     /// `holding` is the province's holding type at the time of the block
-    fn validate_common(vd: &mut Validator, data: &Everything, holding: Option<&Token>) {
+    fn validate_common(
+        vd: &mut Validator,
+        data: &Everything,
+        provid: ProvId,
+        holding: Option<&Token>,
+    ) {
         vd.field_item("culture", Item::Culture);
         vd.field_item("faith", Item::Faith);
         // takes priority over faith
@@ -135,6 +140,12 @@ impl ProvinceHistory {
         vd.replaced_field("duchy_capital_building", "districts");
 
         vd.field_validated_block("districts", |block, data| {
+            // The docs: "requires an explicit holding to be present - auto doesn't work"
+            if holding.is_none_or(|holding| holding.is("auto") || holding.is("none")) {
+                let msg = "districts need an explicit holding";
+                let info = "set `holding` in this or an earlier entry; the docs say `auto` doesn't work";
+                err(ErrorKey::Validation).msg(msg).info(info).loc(block).push();
+            }
             let mut vd = Validator::new(block, data);
             vd.multi_field_validated_block("district", |block, data| {
                 let mut vd = Validator::new(block, data);
@@ -143,6 +154,27 @@ impl ProvinceHistory {
                 let kinds =
                     &["regular", "holding", "duchy_capital", "resource", "special", "entrepot"];
                 validate_district(&mut vd, block, kinds);
+                // The game binary: "Trying to add a duchy capital district (in history) to a
+                // holding in province {}, which is not a duchy capital", and the same for a resource
+                // district in a province "which is not a county capital"
+                if let Some(district) = block.get_field_value("type")
+                    && let Some((_, district_block)) =
+                        data.database.get_key_block(Item::DistrictType, district.as_str())
+                {
+                    let kind = DistrictType::kind(district_block);
+                    let wrong = match kind {
+                        "duchy_capital" => !data.titles.is_duchy_capital(provid),
+                        "resource" => data.titles.capital_of(provid).is_none(),
+                        _ => false,
+                    };
+                    if wrong {
+                        let capital = if kind == "resource" { "county" } else { "duchy" };
+                        let msg = format!(
+                            "{district} is a {kind} district, but province {provid} is not a {capital} capital"
+                        );
+                        err(ErrorKey::Validation).msg(msg).loc(district).push();
+                    }
+                }
                 // The docs: "The holding district must be the one belonging to the holding set for
                 // the province ... a mismatched entry is skipped and logs an error"
                 if let Some(district) = block.get_field_value("type")
@@ -175,8 +207,13 @@ impl ProvinceHistory {
         vd.field_validated_value("entrepot_district_slot", |_, vd| {
             validate_district_kind(vd, &["entrepot"]);
         });
-        // The docs: "Default starting size is 1"
-        vd.field_integer_range("province_size", 1..);
+        // The defines: "MAX_PROVINCE_SIZE_LEVEL = 10 # Highest named size level (matches
+        // province_size_level_0..province_size_level_10)"
+        let max_size = data
+            .get_defined_string("NProvince|MAX_PROVINCE_SIZE_LEVEL")
+            .and_then(Token::get_integer)
+            .unwrap_or(10);
+        vd.field_integer_range("province_size", 0..=max_size);
 
         vd.field_effect_rooted("effect", Tooltipped::No, Scopes::Province);
     }
@@ -186,12 +223,12 @@ impl ProvinceHistory {
         // TODO: verify that all county-capital provinces have a culture and religion
         // This needs province mappings to be loaded too
         let mut vd = Validator::new(&self.block, data);
-        Self::validate_common(&mut vd, data, self.block.get_field_value("holding"));
+        Self::validate_common(&mut vd, data, provid, self.block.get_field_value("holding"));
         vd.advice_field("terrain", "removed in 1.20");
         vd.validate_history_blocks(|date, _, block, data| {
             let holding = self.block.get_field_at_date("holding", date).and_then(BV::get_value);
             let mut vd = Validator::new(block, data);
-            Self::validate_common(&mut vd, data, holding);
+            Self::validate_common(&mut vd, data, provid, holding);
         });
     }
 }

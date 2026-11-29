@@ -53,6 +53,9 @@ impl DbKind for TitleType {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
+        // Vanilla has this key for 8 of the 11 types
+        data.mark_used(Item::Localization, key.as_str());
+
         vd.field_value("prefix");
         vd.field_bool("trade_post");
         vd.field_item("domicile_type", Item::DomicileType);

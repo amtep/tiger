@@ -697,8 +697,8 @@ pub fn validate_create_confederation(
 
 pub fn validate_create_dynamic_title(
     key: &Token,
-    _block: &Block,
-    _data: &Everything,
+    block: &Block,
+    data: &Everything,
     sc: &mut ScopeContext,
     mut vd: Validator,
     _tooltipped: Tooltipped,
@@ -713,6 +713,17 @@ pub fn validate_create_dynamic_title(
     vd.field_validated_sc("article", sc, validate_desc);
     vd.field_item_or_target("type", sc, Item::TitleType, Scopes::TitleType);
     vd.field_target("holder", sc, Scopes::Character);
+    // The docs: "Landless title types require an intended holder as they use this character on
+    // creation." The game binary: "Missing argument 'holder'. Title type '%s' needs to know who
+    // to pass it to."
+    if !block.has_key("holder")
+        && let Some(itype) = block.get_field_value("type")
+        && let Some((_, type_block)) = data.database.get_key_block(Item::TitleType, itype.as_str())
+        && type_block.get_field_bool("landless").unwrap_or(false)
+    {
+        let msg = format!("title type {itype} is landless, so `holder` is required");
+        err(ErrorKey::FieldMissing).msg(msg).loc(itype).push();
+    }
     vd.field_bool("suppress_law_messages");
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::LandedTitle, name, Temporary::No);
