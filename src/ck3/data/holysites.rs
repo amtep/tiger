@@ -88,7 +88,7 @@ impl DbKind for HolySite {
         vd.field_validated_block("faith_character_modifier", |block, data| {
             let mut vd = Validator::new(block, data);
             // undocumented. 1.20 dropped it with the old `character_modifier`, and 1.21 vanilla uses
-            // it again. TODO: verify that the game shows it; vanilla has no loc for these names (T74)
+            // it again. TODO: verify that the game shows it; vanilla has no loc for these names
             vd.field_item("name", Item::Localization);
             validate_modifs(block, data, ModifKinds::Character, vd);
         });
