@@ -301,6 +301,18 @@ pub fn validate_portrait_modifier_overrides(block: &Block, data: &Everything) {
     });
 }
 
+/// The `accessory_variation_override` of a portrait override: colors as `{ R G B A }` blocks
+pub fn validate_accessory_variation_override(block: &Block, data: &Everything) {
+    let mut vd = Validator::new(block, data);
+    vd.field_validated_block("colors", |block, data| {
+        let mut vd = Validator::new(block, data);
+        for block in vd.blocks() {
+            let mut vd = Validator::new(block, data);
+            vd.req_tokens_precise_numbers_exactly(4);
+        }
+    });
+}
+
 pub fn validate_quick_trigger(block: &Block, data: &Everything) {
     let mut vd = Validator::new(block, data);
 

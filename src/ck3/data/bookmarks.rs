@@ -1,5 +1,7 @@
 use crate::block::Block;
-use crate::ck3::validate::validate_portrait_modifier_overrides;
+use crate::ck3::validate::{
+    validate_accessory_variation_override, validate_portrait_modifier_overrides,
+};
 use crate::context::ScopeContext;
 use crate::data::dna::validate_genes;
 use crate::date::Date;
@@ -243,6 +245,11 @@ impl DbKind for BookmarkPortrait {
             vd.field_validated_block(
                 "portrait_modifier_overrides",
                 validate_portrait_modifier_overrides,
+            );
+            // undocumented
+            vd.field_validated_block(
+                "accessory_variation_override",
+                validate_accessory_variation_override,
             );
             vd.field_validated_block("colors", |block, data| {
                 let mut vd = Validator::new(block, data);
