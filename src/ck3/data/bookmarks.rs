@@ -98,8 +98,10 @@ fn validate_bookmark_character(
     toplevel: bool,
     start_date: Option<Date>,
 ) {
+    // The docs: "'none' is an existing historical character". The other types are designed
+    // characters, and vanilla has no bookmark portraits for them.
     let existing_ruler =
-        !block.get_field_value("character_design_type").is_some_and(|t| t.is("noble_family"));
+        block.get_field_value("character_design_type").is_none_or(|t| t.is("none"));
     let mut vd = Validator::new(block, data);
     vd.field_bool("tutorial");
     vd.field_bool("test_default");
@@ -166,9 +168,10 @@ fn validate_bookmark_character(
         let mut vd = Validator::new(block, data);
         vd.req_tokens_integers_exactly(2);
     });
+    // `merchant` is undocumented, but the vanilla merchant bookmark uses it
     vd.field_choice(
         "character_design_type",
-        &["default", "landless_adventurer", "noble_family", "none"],
+        &["default", "landless_adventurer", "merchant", "noble_family", "none"],
     );
     vd.replaced_field("bookmark_type", "character_design_type");
     vd.field_item("target_title", Item::Title);
