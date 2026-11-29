@@ -1243,7 +1243,7 @@ pub fn validate_spawn_army(
     vd.multi_field_validated_block("men_at_arms", |b, data| {
         let mut vd = Validator::new(b, data);
         vd.req_field("type");
-        vd.field_item("type", Item::MenAtArms);
+        vd.field_item_or_target("type", sc, Item::MenAtArms, Scopes::MenAtArms);
         vd.field_script_value("men", sc);
         vd.field_script_value("stacks", sc);
         vd.field_bool("inheritable");
@@ -1349,8 +1349,8 @@ pub fn validate_start_war(
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
-    vd.field_item("casus_belli", Item::CasusBelli);
-    vd.field_item("cb", Item::CasusBelli);
+    vd.field_item_or_target("casus_belli", sc, Item::CasusBelli, Scopes::CasusBelliType);
+    vd.field_item_or_target("cb", sc, Item::CasusBelli, Scopes::CasusBelliType);
     vd.field_target("target", sc, Scopes::Character);
     vd.field_target_ok_this("claimant", sc, Scopes::Character);
     for token in vd.multi_field_value("target_title") {
@@ -1998,7 +1998,11 @@ pub fn validate_start_best_war(
         sc
     }
 
-    vd.field_list_items("cb", Item::CasusBelli);
+    vd.field_validated_list("cb", |token, data| {
+        if !data.item_exists(Item::CasusBelli, token.as_str()) {
+            validate_target(token, data, sc, Scopes::CasusBelliType);
+        }
+    });
     vd.field_bool("recalculate_cb_targets");
     vd.field_validated_block_sc("multi_target", sc, |block, data, sc| {
         let mut vd = Validator::new(block, data);
