@@ -362,7 +362,8 @@ impl Character {
     }
 
     pub fn get_faith(&self, date: Date) -> Option<&Token> {
-        self.block.get_field_value_at_date("faith", date)
+        // religion and faith both mean faith here
+        self.block.get_field_at_date_any(&["faith", "religion"], date).and_then(BV::get_value)
     }
 
     fn validate_life_event(
