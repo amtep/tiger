@@ -367,6 +367,8 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
             ("?target_title", Scope(Scopes::LandedTitle)),
             ("?target_culture", Scope(Scopes::Culture)),
             ("?target_faith", Scope(Scopes::Faith)),
+            // As in `start_scheme`, whose docs have it
+            ("?targets_nothing", Boolean),
         ]),
     ),
     (Scopes::None, "can_start_tutorial_lesson", UncheckedTodo),
