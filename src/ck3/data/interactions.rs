@@ -11,9 +11,9 @@ use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::helpers::TigerHashMap;
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, err, warn};
+use crate::report::{ErrorKey, err, untidy, warn};
 use crate::scopes::Scopes;
-use crate::token::Token;
+use crate::token::{Loc, Token};
 use crate::tooltipped::Tooltipped;
 use crate::trigger::{validate_target, validate_trigger};
 use crate::validate::{validate_ai_chance, validate_duration, validate_modifiers_with_base};
@@ -47,8 +47,8 @@ impl DbKind for CharacterInteraction {
         sc.define_name("intermediary", Scopes::Character, key);
         sc.define_name("puppet_or_actor", Scopes::Character, key); // undocumented
         // From vanilla's comments: "A special window picks the market and stores it in
-        // trade_market"; the docs say AI interactions "can also set scope:trade_market". Vanilla
-        // combines it with trade good target types.
+        // trade_market"; the docs say `ai_set_target` "can also set scope:trade_market" for trade
+        // market interactions. Vanilla combines it with trade good target types.
         if let Some(interface) = block.get_field_value("interface")
             && interface.is("trade_market")
         {
@@ -97,6 +97,16 @@ impl DbKind for CharacterInteraction {
             {
                 sc.define_name("scheme", Scopes::Scheme, special);
             }
+        }
+        // undocumented. Vanilla's request monopoly interactions say "Code handles type toggles",
+        // and the effect that creates the monopoly says "scopes come from the request monopoly
+        // interactions". TODO: verify the category, which complete monopolies don't use
+        if let Some(special) = block.get_field_value("special_interaction")
+            && special.is("request_monopoly")
+        {
+            sc.define_name("trade_good_category_type", Scopes::TradeGoodCategory, special);
+            sc.define_name("is_complete_monopoly", Scopes::Bool, special);
+            sc.define_name("is_exploitative_monopoly", Scopes::Bool, special);
         }
         for block in block.get_field_blocks("send_option") {
             if let Some(token) = block.get_field_value("flag") {
@@ -301,7 +311,8 @@ impl DbKind for CharacterInteraction {
                 warn(ErrorKey::Validation).msg(msg).loc(key).push();
             }
         });
-        let mut override_governments: TigerHashMap<String, Token> = TigerHashMap::default();
+        // The governments, with their override
+        let mut override_governments: TigerHashMap<String, (Token, Loc)> = TigerHashMap::default();
         vd.multi_field_validated_key_block(
             "ai_frequency_by_tier_government_override",
             |key, b, data| {
@@ -309,28 +320,41 @@ impl DbKind for CharacterInteraction {
                 vd.req_field("government");
                 for token in vd.multi_field_value("government") {
                     data.verify_exists(Item::GovernmentType, token);
-                    if let Some(other) =
-                        override_governments.insert(token.to_string(), token.clone())
+                    if let Some((other, other_override)) = override_governments.get(token.as_str())
                     {
-                        let msg = format!("government {token} is in more than one override");
-                        err(ErrorKey::Conflict)
-                            .msg(msg)
-                            .loc(token)
-                            .loc_msg(&other, "first one")
-                            .push();
+                        if *other_override == key.loc {
+                            let msg = format!("government {token} is listed twice");
+                            untidy(ErrorKey::DuplicateItem)
+                                .msg(msg)
+                                .loc(token)
+                                .loc_msg(other, "first one")
+                                .push();
+                        } else {
+                            let msg = format!("government {token} is in more than one override");
+                            err(ErrorKey::Conflict)
+                                .msg(msg)
+                                .loc(token)
+                                .loc_msg(other, "first one")
+                                .push();
+                        }
+                    } else {
+                        override_governments.insert(token.to_string(), (token.clone(), key.loc));
                     }
                 }
                 for tier in &["barony", "county", "duchy", "kingdom", "empire", "hegemony"] {
                     vd.req_field(tier);
                     vd.field_integer(tier);
                 }
-                if !block.has_key("ai_frequency") && !block.has_key("ai_frequency_by_tier") {
-                    let msg =
-                        "needs `ai_frequency` or `ai_frequency_by_tier` for the other governments";
-                    err(ErrorKey::FieldMissing).msg(msg).loc(key).push();
-                }
             },
         );
+        if let Some(key) =
+            block.get_keys("ai_frequency_by_tier_government_override").first().copied()
+            && !block.has_key("ai_frequency")
+            && !block.has_key("ai_frequency_by_tier")
+        {
+            let msg = "needs `ai_frequency` or `ai_frequency_by_tier` for the other governments";
+            err(ErrorKey::FieldMissing).msg(msg).loc(key).push();
+        }
 
         // This is in character scope with no other named scopes builtin
         vd.field_trigger_rooted("ai_potential", Tooltipped::Yes, Scopes::Character);

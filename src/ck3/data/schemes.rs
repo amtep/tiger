@@ -185,7 +185,7 @@ impl DbKind for Scheme {
             "on_monthly",
             "on_semiyearly",
             "on_invalidated",
-            // undocumented, but in the game binary
+            // undocumented
             "on_push_for_advantages",
         ] {
             vd.field_effect_builder(field, Tooltipped::No, |key| {

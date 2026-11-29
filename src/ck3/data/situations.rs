@@ -180,13 +180,14 @@ impl DbKind for Situation {
             }
         });
 
+        let allow_negative = block.get_field_bool("allow_negative_progress").unwrap_or(false);
         vd.req_field("phases");
         vd.field_validated_block("phases", |block, data| {
             let mut vd = Validator::new(block, data);
             let mut count = 0;
             vd.unknown_block_fields(|phase_key, block| {
                 count += 1;
-                validate_phase(phase_key, block, data, key);
+                validate_phase(phase_key, block, data, key, allow_negative);
             });
             if count == 0 {
                 let msg = "situation needs at least one phase";
@@ -281,7 +282,14 @@ fn validate_participant_group(key: &Token, block: &Block, data: &Everything, sit
     vd.field_effect_builder("on_leave", Tooltipped::Yes, sc_with_group);
 }
 
-fn validate_phase(key: &Token, block: &Block, data: &Everything, situation: &Token) {
+/// `allow_negative` is the situation's `allow_negative_progress`
+fn validate_phase(
+    key: &Token,
+    block: &Block,
+    data: &Everything,
+    situation: &Token,
+    allow_negative: bool,
+) {
     fn sc_builder(key: &Token) -> ScopeContext {
         let mut sc = ScopeContext::new(Scopes::Situation, key);
         sc.define_name("situation", Scopes::Situation, key);
@@ -345,6 +353,15 @@ fn validate_phase(key: &Token, block: &Block, data: &Everything, situation: &Tok
                 err(ErrorKey::Validation).msg(msg).loc(duration).push();
             }
             vd.field_integer("takeover_points");
+            // The docs on `allow_negative_progress`: "Should be true if phases use negative
+            // takeover values"
+            if !allow_negative
+                && let Some(points) = block.get_field_value("takeover_points")
+                && points.get_integer().is_some_and(|points| points < 0)
+            {
+                let msg = "negative `takeover_points` need `allow_negative_progress = yes`";
+                warn(ErrorKey::Validation).msg(msg).loc(points).push();
+            }
             vd.field_integer("weight");
             vd.field_validated_block_sc(
                 "takeover_duration",

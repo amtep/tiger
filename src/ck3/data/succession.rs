@@ -41,7 +41,12 @@ impl DbKind for SuccessionAppointment {
         vd.field_bool("cooldown");
         vd.field_bool("use_investment_cap");
         vd.field_bool("limit_to_de_jure");
-        vd.advice_field("keep_top_tier_titles_together", "removed in 1.21");
+        // The 1.21 docs replace it with `limit_to_de_jure`, and vanilla changed
+        // `keep_top_tier_titles_together = yes` to `limit_to_de_jure = no`
+        vd.replaced_field(
+            "keep_top_tier_titles_together",
+            "`limit_to_de_jure`, with the opposite meaning",
+        );
         vd.field_choice("allow_out_of_realm_investment", &["none", "all", "landed", "landless"]);
     }
 }

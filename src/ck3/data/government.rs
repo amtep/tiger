@@ -1,6 +1,6 @@
 use crate::block::Block;
 use crate::ck3::modif::ModifKinds;
-use crate::ck3::tables::misc::{GOVERNMENT_MECHANICS, GOVERNMENT_RULES};
+use crate::ck3::tables::misc::{CURRENCIES_CK3, GOVERNMENT_MECHANICS, GOVERNMENT_RULES};
 use crate::context::ScopeContext;
 use crate::db::{Db, DbKind};
 use crate::desc::validate_desc;
@@ -8,7 +8,7 @@ use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
 use crate::modif::validate_modifs;
-use crate::report::{ErrorKey, err};
+use crate::report::{ErrorKey, err, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -142,6 +142,15 @@ impl DbKind for Government {
             let msg = "administrative governments need `title_maa_setup`";
             err(ErrorKey::FieldMissing).msg(msg).loc(key).push();
         }
+        // The game binary: "Government '%s' does not have administrative mechanics, but is
+        // 'title_maa_setup' is 'main_tier_and_top_liege' (%s)."
+        if let Some(value) = block.get_field_value("title_maa_setup")
+            && value.is("main_tier_and_top_liege")
+            && !block.field_value_is("mechanic_type", "administrative")
+        {
+            let msg = "`main_tier_and_top_liege` is only for administrative governments";
+            err(ErrorKey::Validation).msg(msg).loc(value).push();
+        }
 
         vd.field_numeric("max_dread");
 
@@ -232,24 +241,24 @@ impl DbKind for Government {
             sc
         });
 
-        vd.field_script_value_no_breakdown_rooted("house_power", Scopes::DynastyHouse);
+        // The GUI shows it as a breakdown (`DynastyHouse.GetHousePowerBreakdown`)
+        vd.field_script_value_rooted("house_power", Scopes::DynastyHouse);
+        // The docs: "If a government uses noble_families, it should also have a corresponding
+        // house power value"
+        if block
+            .get_field_block("government_rules")
+            .and_then(|rules| rules.get_field_bool("noble_families"))
+            .unwrap_or(false)
+            && !block.has_key("house_power")
+        {
+            let msg = "governments with `noble_families` should have `house_power`";
+            warn(ErrorKey::FieldMissing).msg(msg).loc(key).push();
+        }
 
         vd.replaced_field("flag", "`flags` list");
         vd.field_list("flags");
-        vd.field_list_choice(
-            "build_queue_reserve_categories",
-            &[
-                "gold",
-                "prestige",
-                "piety",
-                "renown",
-                "influence",
-                "herd",
-                "treasury",
-                "merit",
-                "barter_goods",
-            ],
-        );
+        // The docs list the currencies
+        vd.field_list_choice("build_queue_reserve_categories", CURRENCIES_CK3);
     }
 }
 

@@ -7,7 +7,7 @@ use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
 use crate::modif::validate_modifs;
-use crate::report::{ErrorKey, warn};
+use crate::report::{ErrorKey, err, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -36,7 +36,23 @@ impl DbKind for DomicileType {
         data.verify_exists_implied(Item::Localization, &loca, key);
 
         vd.field_trigger_rooted("allowed_for_character", Tooltipped::Yes, Scopes::Character);
-        vd.field_list_items("initial_buildings", Item::DomicileBuilding);
+        // The docs: "External buildings to always add when creating a new domicile of this type",
+        // and "main building should not be be specified here"
+        vd.field_validated_list("initial_buildings", |token, data| {
+            data.verify_exists(Item::DomicileBuilding, token);
+            if let Some((_, building)) =
+                data.database.get_key_block(Item::DomicileBuilding, token.as_str())
+                && let Some(slot_type) = building.get_field_value("slot_type")
+                && !slot_type.is("external")
+            {
+                let msg = format!("{token} has slot type {slot_type}, but these are external");
+                err(ErrorKey::Validation)
+                    .msg(msg)
+                    .loc(token)
+                    .loc_msg(slot_type, "slot type")
+                    .push();
+            }
+        });
         vd.field_choice("rename_window", &["primary_title", "house"]);
         // TODO: verify the scopes of the header and frame triggers
         vd.multi_field_validated("header", |bv, data| {

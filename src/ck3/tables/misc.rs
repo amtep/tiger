@@ -546,7 +546,7 @@ pub const GOVERNMENT_RULES: &[&str] = &[
     "trade_post",
     "profit_trade_routes",
     "distribution_trade_routes",
-    // undocumented, but in the game binary
+    // undocumented
     "can_have_vassal_suzerain",
     "can_sponsor_construction",
 ];
