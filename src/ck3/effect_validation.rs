@@ -2903,6 +2903,8 @@ pub fn validate_add_competitiveness_modifier_for_character(
         data.database.validate_property_use(Item::Modifier, token, data, key, key.as_str());
     }
     vd.field_validated_sc("desc", sc, validate_desc);
+    // undocumented, but the game accepts it as in `add_character_modifier` (tested in 1.21)
+    vd.field_validated_sc("duration_desc", sc, validate_desc);
     validate_optional_duration(&mut vd, sc);
 }
 
@@ -3072,7 +3074,7 @@ fn validate_district_of_type(mut vd: ValueValidator, sc: Option<&mut ScopeContex
 
 pub fn validate_create_commission_trade_route(
     _key: &Token,
-    _block: &Block,
+    block: &Block,
     _data: &Everything,
     sc: &mut ScopeContext,
     mut vd: Validator,
@@ -3081,10 +3083,12 @@ pub fn validate_create_commission_trade_route(
     vd.req_field("commissioner");
     vd.field_target("commissioner", sc, Scopes::Character);
     vd.req_field("primary_good");
-    vd.field_item_or_target("primary_good", sc, Item::TradeGoodType, Scopes::TradeGoodType);
+    // The docs show a key (`primary_good = wine`), but the game takes only a target (tested in 1.21)
+    vd.field_target("primary_good", sc, Scopes::TradeGoodType);
     vd.req_field("destination");
     vd.field_target("destination", sc, Scopes::TradeMarket);
-    validate_optional_duration(&mut vd, sc);
+    // Without a duration, the route ends at once (tested in 1.21)
+    validate_mandatory_duration(block, &mut vd, sc);
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::TradeRoute, name, Temporary::No);
     }

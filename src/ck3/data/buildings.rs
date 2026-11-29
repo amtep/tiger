@@ -490,8 +490,10 @@ fn validate_modifiers(vd: &mut Validator, is_duchy_capital: bool) {
     vd.multi_field_validated_block("county_situation_modifier", |block, data| {
         validate_param_modifier(block, data, Item::SituationPhaseParameter, county);
     });
+    // A province-only `trade_good_<good>_production_add` here shows in the county's production
+    // (tested in 1.21)
     vd.multi_field_validated_block("county_potential_trade_good_modifier", |block, data| {
-        validate_potential_trade_good_modifier(block, data, county);
+        validate_potential_trade_good_modifier(block, data, county | province);
     });
 
     if is_duchy_capital {

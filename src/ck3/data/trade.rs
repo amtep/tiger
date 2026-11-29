@@ -10,6 +10,7 @@ use crate::item::{Item, ItemLoader};
 use crate::modif::validate_modifs;
 use crate::report::{ErrorKey, err, fatal, untidy, warn};
 use crate::scopes::Scopes;
+use crate::script_value::validate_non_dynamic_script_value;
 use crate::token::Token;
 use crate::validate::validate_color;
 use crate::validator::Validator;
@@ -241,8 +242,7 @@ impl DbKind for TollLevel {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // TODO: verify the key; the docs name no loc, but the GUI shows `[TollLevel.GetName]`, and
-        // vanilla has this key for every toll level and no other
+        // The docs name no loc, but `TollLevel.GetName` shows this key (tested in 1.21)
         data.verify_exists(Item::Localization, key);
 
         vd.field_numeric_range("route_owner_toll_rate", 0.0..=1.0);
@@ -353,16 +353,16 @@ impl DbKind for TradeTask {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // The game binary reports a missing name and description. TODO: verify the keys, and
-        // that `_gui_name`, a suffix in the binary, is the task's; only tasks have it in vanilla
-        data.verify_exists(Item::Localization, key);
+        // The game reports a missing `_gui_name` (the name) and `_desc`, and the trader's task shows
+        // them; nothing reads `<key>`, which vanilla's `_gui_name` refers to (tested in 1.21)
+        data.mark_used(Item::Localization, key.as_str());
         for sfx in &["_desc", "_gui_name"] {
             let loca = format!("{key}{sfx}");
             data.verify_exists_implied(Item::Localization, &loca, key);
         }
 
         vd.field_bool("default");
-        // TODO: verify the scope; vanilla uses the trader's skills and `assigned_trade_route`
+        // The root is the trader (tested in 1.21)
         vd.field_script_value_rooted("aptitude", Scopes::Character);
         vd.field_validated_block("aptitude_level_breakpoints", |block, data| {
             let mut vd = Validator::new(block, data);
@@ -416,8 +416,9 @@ impl DbKind for TradeGoodGraphics {
 
         vd.req_field("trade_good_type");
         vd.field_item("trade_good_type", Item::TradeGoodType);
-        // TODO: verify the scope; vanilla uses only a script value that is a plain number
-        vd.field_script_value_no_breakdown_rooted("minimum_produced", Scopes::Province);
+        // The game reads a number or a named value, and rejects a script value with logic (tested
+        // in 1.21)
+        vd.field_validated("minimum_produced", validate_non_dynamic_script_value);
         vd.req_field("asset");
         vd.field_item("asset", Item::Pdxmesh);
         vd.field_list_items("graphical_culture", Item::BuildingGfx);
