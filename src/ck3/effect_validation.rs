@@ -3113,6 +3113,5 @@ pub fn validate_set_confederation_aspiration(
     _tooltipped: Tooltipped,
 ) {
     vd.req_field("type");
-    // TODO: 1.21 check the aspiration once common/confederation_aspirations is loaded
-    vd.field_value("type");
+    vd.field_item("type", Item::ConfederationAspiration);
 }

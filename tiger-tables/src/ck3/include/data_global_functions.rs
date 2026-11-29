@@ -280,7 +280,7 @@
     ("GetCoatOfArmsDesignerEmblemTextureCategories", Args::Args(&[]), Unknown),
     ("GetColoredValueString", Args::Args(&[DType(Unknown), DType(Unknown), DType(Unknown)]), CString),
     ("GetCommandDesc", Args::Args(&[DType(Ck3(Command))]), CString),
-    ("GetConfederationAspiration", Args::Args(&[DType(Unknown)]), Ck3(ConfederationAspiration)),
+    ("GetConfederationAspiration", Args::Args(&[IType(Item::ConfederationAspiration)]), Ck3(ConfederationAspiration)),
     ("GetConfederationType", Args::Args(&[DType(Unknown)]), Ck3(ConfederationType)),
     ("GetConnectionArrowType", Args::Args(&[DType(Unknown)]), void),
     ("GetControlMarkerText", Args::Args(&[DType(Unknown)]), CString),
