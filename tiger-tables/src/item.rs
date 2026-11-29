@@ -210,6 +210,8 @@ pub enum Item {
     #[cfg(any(feature = "ck3", feature = "imperator"))]
     Region,
     #[cfg(any(feature = "ck3", feature = "eu5"))]
+    RoadType,
+    #[cfg(any(feature = "ck3", feature = "eu5"))]
     Situation,
     #[cfg(any(feature = "vic3", feature = "hoi4"))] 
     StrategicRegion,
@@ -412,6 +414,7 @@ pub enum Item {
     #[cfg(feature = "ck3")] RiteIcon,
     #[cfg(feature = "ck3")] RiteName,
     #[cfg(feature = "ck3")] RiteType,
+    #[cfg(feature = "ck3")] RoadModifiers,
     #[cfg(feature = "ck3")] RulerObjectiveType,
     #[cfg(feature = "ck3")] Scheme,
     #[cfg(feature = "ck3")] SchemePulseAction,
@@ -764,7 +767,6 @@ pub enum Item {
     #[cfg(feature = "eu5")] ReligiousSchools,
     #[cfg(feature = "eu5")] Resolution,
     #[cfg(feature = "eu5")] RivalCriteria,
-    #[cfg(feature = "eu5")] RoadType,
     #[cfg(feature = "eu5")] ScriptableHint,
     #[cfg(feature = "eu5")] ScriptedCountryName,
     #[cfg(feature = "eu5")] ScriptedDiplomaticObjective,
@@ -1226,6 +1228,15 @@ impl Item {
                 _ => unreachable!(),
             },
             #[cfg(any(feature = "ck3", feature = "eu5"))]
+            Item::RoadType => match Game::game() {
+                #[cfg(feature = "ck3")]
+                Game::Ck3 => "common/roads/road_types/",
+                #[cfg(feature = "eu5")]
+                Game::Eu5 => "common/road_types/",
+                #[allow(unreachable_patterns)]
+                _ => unreachable!(),
+            },
+            #[cfg(any(feature = "ck3", feature = "eu5"))]
             Item::Situation => match Game::game() {
                 #[cfg(feature = "ck3")]
                 Game::Ck3 => "common/situation/situations/",
@@ -1630,6 +1641,8 @@ impl Item {
             Item::RiteName => "common/religion/rite_names/",
             #[cfg(feature = "ck3")]
             Item::RiteType => "common/religion/rite_types/",
+            #[cfg(feature = "ck3")]
+            Item::RoadModifiers => "common/roads/road_modifiers/",
             #[cfg(feature = "ck3")]
             Item::RulerObjectiveType => "common/ruler_objective_advice_types/",
             #[cfg(feature = "ck3")]
@@ -2331,8 +2344,6 @@ impl Item {
             Item::Resolution => "common/resolutions/",
             #[cfg(feature = "eu5")]
             Item::RivalCriteria => "common/rival_criteria/",
-            #[cfg(feature = "eu5")]
-            Item::RoadType => "common/road_types/",
             #[cfg(feature = "eu5")]
             Item::ScriptableHint => "common/scriptable_hints/",
             #[cfg(feature = "eu5")]

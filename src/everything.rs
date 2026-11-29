@@ -31,6 +31,7 @@ use crate::ck3::data::{
     prov_history::ProvinceHistories,
     prov_terrain::{ProvinceProperties, ProvinceTerrains},
     provinces::Ck3Provinces,
+    roads::RoadModifiers,
     title_history::TitleHistories,
     titles::Titles,
     trade::{TradeGoodCategory, TradeTask},
@@ -805,6 +806,7 @@ impl Everything {
         s.spawn(|_| TradeTask::validate_all(&self.database, self));
         s.spawn(|_| DistrictType::validate_all(&self.database, self));
         s.spawn(|_| HoldingType::validate_all(&self.database, self));
+        s.spawn(|_| RoadModifiers::validate_all(&self.database, self));
     }
 
     #[cfg(feature = "vic3")]
