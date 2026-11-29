@@ -6,7 +6,7 @@ use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::helpers::TigerHashSet;
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, err};
+use crate::report::{ErrorKey, err, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -51,6 +51,7 @@ impl DbKind for TradeRouteEntity {
         // The docs: "Either every entry of the type sets it or none"
         let mut with_offset = Vec::new();
         let mut without_offset = Vec::new();
+        vd.req_field("route_entities");
         vd.field_validated_block("route_entities", |block, data| {
             let mut vd = Validator::new(block, data);
             vd.unknown_block_fields(|name, block| {
@@ -74,10 +75,28 @@ impl DbKind for TradeRouteEntity {
                 vd.field_numeric_range("entity_length", (Bound::Excluded(0.0), Bound::Unbounded));
                 vd.field_numeric("path_offset");
                 vd.field_numeric("side_offset");
-                vd.field_numeric("scale");
+                // The game binary: "Discarding a trade route entity that has a negative scale '{}'
+                // in '{}'"
+                vd.field_numeric_range("scale", 0.0..);
                 vd.field_script_value_rooted("count", Scopes::Character);
+                // The docs: "count is ignored with it", and the game binary: "count is ignored on
+                // a path_offset route entity in '{}'"
+                if block.has_key("path_offset")
+                    && let Some(count) = block.get_key("count")
+                {
+                    let msg = "`count` has no effect with `path_offset`";
+                    warn(ErrorKey::Validation).msg(msg).loc(count).push();
+                }
             });
         });
+        // The game binary: "Trade route graphics type has no route entities to spawn in '{}'"
+        if let Some(entities) = block.get_field_block("route_entities")
+            && with_offset.is_empty()
+            && without_offset.is_empty()
+        {
+            let msg = "no route entities to spawn";
+            err(ErrorKey::Validation).msg(msg).loc(entities).push();
+        }
         if let (Some(first), Some(other)) = (with_offset.first(), without_offset.first()) {
             let msg = format!("{other} has no `path_offset`, but {first} has one");
             let info = "either every entry of the type sets it or none";

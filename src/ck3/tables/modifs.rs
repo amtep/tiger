@@ -231,7 +231,11 @@ pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> 
                 if !data.item_exists_lc(Item::Lifestyle, &s)
                     && !data.item_exists_lc(Item::Trait, &s)
                 {
-                    let msg = format!("`{s}` was not found as a trait or lifestyle");
+                    let msg = if sfx == "_xp_gain_mult" {
+                        format!("`{s}` was not found as a trait, lifestyle or trade good category")
+                    } else {
+                        format!("`{s}` was not found as a trait or lifestyle")
+                    };
                     let info = format!("so the modifier {name} does not exist");
                     report(ErrorKey::MissingItem, sev).msg(msg).info(info).loc(name).push();
                 } else if data.item_exists_lc(Item::Trait, &s) && !data.traits.has_track_lc(&s) {
@@ -250,7 +254,8 @@ pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> 
         if data.item_exists_lc(Item::TradeGoodCategory, &s) {
             return Some(ModifKinds::Character | ModifKinds::TradeRoute);
         }
-        return modif_check(name, &s, Item::Lifestyle, ModifKinds::Character, data, warn);
+        let itypes = &[Item::Lifestyle, Item::TradeGoodCategory];
+        return modif_check_any(name, &s, itypes, ModifKinds::Character, data, warn);
     }
 
     // max_$SCHEME_TYPE$_schemes_add

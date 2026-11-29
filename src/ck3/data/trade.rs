@@ -35,6 +35,9 @@ impl DbKind for TradeGoodType {
         let loca = format!("{key}_desc");
         data.verify_exists_implied(Item::Localization, &loca, key);
         data.verify_icon("NGameIcons|TRADE_GOOD_TYPE_ICON_PATH", key, ".dds");
+        // The GUI also uses `TradeGoodType.GetSmallIcon`, and unlike categories, goods have no
+        // `_default_small.dds` to fall back on
+        data.verify_icon("NGameIcons|TRADE_GOOD_TYPE_ICON_PATH", key, "_small.dds");
 
         // The docs say it's an integer, but vanilla uses fractions
         vd.req_field("base_price");
@@ -98,20 +101,24 @@ impl TradeGoodCategory {
         let mut categories: Vec<_> = db.iter_key_block(Item::TradeGoodCategory).collect();
         categories.sort_by_key(|(key, _)| key.loc);
 
-        // A trade good type can be in only one need-type category
-        let mut need_goods: TigerHashMap<&str, &Token> = TigerHashMap::default();
-        for (_, block) in &categories {
+        // A trade good type can be in only one need-type category. A repeat within one category is
+        // reported by `validate`.
+        let mut need_goods: TigerHashMap<&str, (&Token, &Token)> = TigerHashMap::default();
+        for (key, block) in &categories {
             if block.get_field_bool("need").unwrap_or(false) {
                 for good in Self::trade_goods(block) {
-                    if let Some(&other) = need_goods.get(good.as_str()) {
-                        let msg = format!("trade good type {good} is in two need-type categories");
-                        err(ErrorKey::Conflict)
-                            .msg(msg)
-                            .loc(good)
-                            .loc_msg(other, "other one")
-                            .push();
+                    if let Some(&(other, other_key)) = need_goods.get(good.as_str()) {
+                        if other_key.loc != key.loc {
+                            let msg =
+                                format!("trade good type {good} is in two need-type categories");
+                            err(ErrorKey::Conflict)
+                                .msg(msg)
+                                .loc(good)
+                                .loc_msg(other, "other one")
+                                .push();
+                        }
                     } else {
-                        need_goods.insert(good.as_str(), good);
+                        need_goods.insert(good.as_str(), (good, key));
                     }
                 }
             }
@@ -157,6 +164,8 @@ impl DbKind for TradeGoodCategory {
         data.verify_exists(Item::Localization, key);
         let loca = format!("{key}_desc");
         data.verify_exists_implied(Item::Localization, &loca, key);
+        // Category icons are optional: the folder has `_default.dds` and `_default_small.dds`, and
+        // 8 vanilla categories have no icon
         data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, ".dds");
         data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, "_small.dds");
 
@@ -181,7 +190,10 @@ impl DbKind for TradeGoodCategory {
         }
         vd.values();
         // undocumented
-        vd.field_block("trade_goods");
+        vd.field_validated_block("trade_goods", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.values();
+        });
 
         let has_levels = block.has_key("levels");
         for name in &["per_level_interval", "milestone_interval"] {
@@ -382,6 +394,18 @@ inventory::submit! {
 impl TradeGoodGraphics {
     pub fn add(db: &mut Db, key: Token, block: Block) {
         db.add(Item::TradeGoodGraphics, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        // Vanilla's comment on `default`: "referenced in code, do not remove"
+        if !db.exists(Item::TradeGoodGraphics, "default")
+            && let Some((key, _)) =
+                db.iter_key_block(Item::TradeGoodGraphics).min_by_key(|(key, _)| key.loc)
+        {
+            let msg = "trade goods graphics `default` is missing";
+            let info = "vanilla says the game refers to it";
+            err(ErrorKey::MissingItem).msg(msg).info(info).loc(key).push();
+        }
     }
 }
 
