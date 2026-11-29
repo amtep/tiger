@@ -1,4 +1,5 @@
 use crate::block::{BV, Block};
+use crate::data::accessory::verify_required_tag;
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::{Game, GameFlags};
@@ -664,12 +665,7 @@ fn validate_gene_setting(block: &Block, data: &Everything) {
     vd.field_validated("age", validate_age_field);
     if let Some(token) = vd.field_value("required_tags") {
         for tag in token.split(',') {
-            if tag.starts_with("not(") {
-                let real_tag = &tag.split('(')[1].split(')')[0];
-                data.verify_exists(Item::AccessoryTag, real_tag);
-            } else {
-                data.verify_exists(Item::AccessoryTag, &tag);
-            }
+            verify_required_tag(&tag, data);
         }
     }
 }

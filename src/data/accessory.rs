@@ -42,7 +42,7 @@ impl DbKind for Accessory {
             if let Some(token) = vd.field_value("required_tags") {
                 for tag in token.split(',') {
                     if !tag.is("") {
-                        data.verify_exists(Item::AccessoryTag, &tag);
+                        verify_required_tag(&tag, data);
                     }
                 }
             }
@@ -58,6 +58,15 @@ impl DbKind for Accessory {
                 // TODO (these tags are mentioned in required_tags in gene settings)
             }
         }
+    }
+}
+
+/// Verify a tag from `required_tags`, which can be negated as `not(tag)`.
+pub fn verify_required_tag(tag: &Token, data: &Everything) {
+    if let Some(tag) = tag.strip_prefix("not(").and_then(|tag| tag.strip_suffix(")")) {
+        data.verify_exists(Item::AccessoryTag, &tag);
+    } else {
+        data.verify_exists(Item::AccessoryTag, tag);
     }
 }
 
