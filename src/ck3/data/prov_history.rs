@@ -124,6 +124,8 @@ impl ProvinceHistory {
     ) {
         vd.field_item("culture", Item::Culture);
         vd.field_item("faith", Item::Faith);
+        // undocumented, but it sets the faith (tested in 1.21)
+        vd.field_item("religion", Item::Faith);
         // takes priority over faith
         vd.field_item("rite", Item::RiteType);
         if let Some(token) = vd.field_value("holding")
@@ -213,7 +215,8 @@ impl ProvinceHistory {
             .get_defined_string("NProvince|MAX_PROVINCE_SIZE_LEVEL")
             .and_then(Token::get_integer)
             .unwrap_or(10);
-        vd.field_integer_range("province_size", 0..=max_size);
+        // The game rejects 0 too: "Trying to set province size to invalid number 0" (tested in 1.21)
+        vd.field_integer_range("province_size", 1..=max_size);
 
         vd.field_effect_rooted("effect", Tooltipped::No, Scopes::Province);
     }

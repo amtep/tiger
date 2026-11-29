@@ -477,9 +477,16 @@ impl Character {
                         }
                         return Some((AddSpouse, value.clone()));
                     }
-                    // TODO: verify that betrothals need the opposite gender; the docs don't say
-                    "add_concubine" | "create_betrothal" | "create_betrothal_matrilineal" => {
+                    "add_concubine" => {
                         data.characters.verify_exists_gender(value, gender.flip());
+                        if data.item_exists(Item::Character, value.as_str()) {
+                            data.characters.verify_alive(value, date);
+                        }
+                        return None;
+                    }
+                    // A same-sex betrothal works (tested in 1.21)
+                    "create_betrothal" | "create_betrothal_matrilineal" => {
+                        data.verify_exists(Item::Character, value);
                         if data.item_exists(Item::Character, value.as_str()) {
                             data.characters.verify_alive(value, date);
                         }
