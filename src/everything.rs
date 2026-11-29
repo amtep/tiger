@@ -31,7 +31,8 @@ use crate::ck3::data::{
     prov_history::ProvinceHistories,
     prov_terrain::{ProvinceProperties, ProvinceTerrains},
     provinces::Ck3Provinces,
-    roads::RoadModifiers,
+    roads::{RoadModifiers, RoadType},
+    spline_network::SplineStyle,
     title_history::TitleHistories,
     titles::Titles,
     trade::{TradeGoodCategory, TradeGoodGraphics, TradeTask},
@@ -807,6 +808,8 @@ impl Everything {
         s.spawn(|_| DistrictType::validate_all(&self.database, self));
         s.spawn(|_| HoldingType::validate_all(&self.database, self));
         s.spawn(|_| RoadModifiers::validate_all(&self.database, self));
+        s.spawn(|_| RoadType::validate_all(&self.database, self));
+        s.spawn(|_| SplineStyle::validate_all(&self.database, self));
         s.spawn(|_| TradeGoodGraphics::validate_all(&self.database, self));
     }
 

@@ -204,7 +204,7 @@
     ("GetReligionType", Args::Args(&[DType(Unknown)]), Ck3(ReligionType)),
     ("GetRiteByKey", Args::Args(&[DType(Unknown)]), Ck3(Rite)),
     ("GetRiteType", Args::Args(&[DType(Unknown)]), Ck3(RiteType)),
-    ("GetRoadType", Args::Args(&[DType(Unknown)]), Ck3(RoadType)),
+    ("GetRoadType", Args::Args(&[IType(Item::RoadType)]), Ck3(RoadType)),
     ("GetRoyalCourtHoveredArtifact", Args::Args(&[]), Ck3(Artifact)),
     ("GetRoyalCourtHoveredCharacter", Args::Args(&[]), Ck3(Character)),
     ("GetRoyalCourtSelectedArtifact", Args::Args(&[]), Ck3(Artifact)),

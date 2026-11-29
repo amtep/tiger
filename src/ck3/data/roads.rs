@@ -1,5 +1,7 @@
 use crate::block::Block;
+use crate::ck3::data::provinces::ProvId;
 use crate::ck3::modif::ModifKinds;
+use crate::ck3::tables::modifs::lookup_modif;
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::GameFlags;
@@ -20,6 +22,31 @@ inventory::submit! {
 impl RoadType {
     pub fn add(db: &mut Db, key: Token, block: Block) {
         db.add(Item::RoadType, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, data: &Everything) {
+        // The landed title docs: "Both end points of every road must be a market capital ...
+        // Roads not ending at a market capital will error on startup." The game binary: "Road
+        // type '{}' province '{}' isn't trade market location."
+        let markets = data.titles.market_capitals();
+        for (_, block) in db.iter_key_block(Item::RoadType) {
+            let Some(provinces) = block.get_field_block("provinces") else {
+                continue;
+            };
+            let mut ends: Vec<&Token> = provinces.iter_values().take(1).collect();
+            ends.extend(provinces.iter_values().skip(1).last());
+            for end in ends {
+                if data.item_exists(Item::Province, end.as_str())
+                    && let Some(provid) = end.get_integer().and_then(|i| ProvId::try_from(i).ok())
+                    && !markets.contains(&provid)
+                {
+                    let msg =
+                        format!("province {end} at the end of the road is not a market capital");
+                    let info = "a market capital is a duchy's `market_capital`, or else the capital of its capital county";
+                    err(ErrorKey::Validation).msg(msg).info(info).loc(end).push();
+                }
+            }
+        }
     }
 }
 
@@ -126,6 +153,18 @@ impl DbKind for RoadModifiers {
         // them in 'type'", and "An entry with no 'type' applies to all roads that no other entry
         // claims."
         vd.field_list_items("type", Item::RoadType);
+        // The docs: "Sea roads (road types with spline_asset_id = 1) grant none of them."
+        if let Some(roads) = block.get_field_block("type") {
+            for road in roads.iter_values() {
+                if let Some((_, road_block)) =
+                    data.database.get_key_block(Item::RoadType, road.as_str())
+                    && road_block.get_field_integer("spline_asset_id") == Some(1)
+                {
+                    let msg = format!("{road} is a sea road, which gets no road modifiers");
+                    err(ErrorKey::Validation).msg(msg).loc(road).push();
+                }
+            }
+        }
         // The game binary: "Road modifiers '{}' names no roads in 'type', so it applies to nothing.
         // Only '{}' may leave it empty."
         if !key.is("road_modifiers_default")
@@ -168,8 +207,12 @@ fn validate_road_modifier_blocks(vd: &mut Validator, in_tier: bool) {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, ModifKinds::Character, vd);
             // The docs: "Read as the army moves, so only movement_speed has an effect."
+            // Keys that are no character modifiers are reported by validate_modifs.
             for (key, _) in block.iter_assignments() {
-                if !key.is("movement_speed") {
+                if !key.is("movement_speed")
+                    && lookup_modif(key, data, None)
+                        .is_some_and(|mk| mk.intersects(ModifKinds::Character))
+                {
                     let msg = format!("{key} has no effect here");
                     let info = "the docs say only movement_speed has an effect for roads";
                     warn(ErrorKey::Validation).msg(msg).info(info).loc(key).push();

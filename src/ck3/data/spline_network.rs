@@ -2,7 +2,9 @@ use crate::block::Block;
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::GameFlags;
+use crate::helpers::TigerHashMap;
 use crate::item::{Item, ItemLoader};
+use crate::report::{ErrorKey, err, untidy};
 use crate::token::Token;
 use crate::validate::validate_color;
 use crate::validator::Validator;
@@ -47,6 +49,42 @@ inventory::submit! {
 impl SplineStyle {
     pub fn add(db: &mut Db, key: Token, block: Block) {
         db.add(Item::SplineStyle, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        let mut items: Vec<_> = db.iter_key_block(Item::SplineStyle).collect();
+        items.sort_by_key(|(key, _)| key.loc);
+
+        // The game binary: "Terrain type '{}' is mapped by more than one spline style; ignoring
+        // it in style '{}'"
+        let mut mapped: TigerHashMap<&str, (&Token, &Token)> = TigerHashMap::default();
+        for (key, block) in &items {
+            if let Some(terrains) = block.get_field_block("terrain_types") {
+                for terrain in terrains.iter_values() {
+                    if let Some(&(other, other_key)) = mapped.get(terrain.as_str()) {
+                        if other_key.loc == key.loc {
+                            let msg = format!("terrain {terrain} is listed twice");
+                            untidy(ErrorKey::DuplicateItem)
+                                .msg(msg)
+                                .loc(terrain)
+                                .loc_msg(other, "first one")
+                                .push();
+                        } else {
+                            let msg = format!("terrain {terrain} is also mapped by {other_key}");
+                            let info = "the game ignores it in the later style";
+                            err(ErrorKey::Conflict)
+                                .msg(msg)
+                                .info(info)
+                                .loc(terrain)
+                                .loc_msg(other, "other one")
+                                .push();
+                        }
+                    } else {
+                        mapped.insert(terrain.as_str(), (terrain, key));
+                    }
+                }
+            }
+        }
     }
 }
 

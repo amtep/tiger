@@ -10,7 +10,7 @@ use crate::ck3::data::title_types::{
 use crate::context::ScopeContext;
 use crate::everything::Everything;
 use crate::fileset::{FileEntry, FileHandler};
-use crate::helpers::{TigerHashMap, dup_error};
+use crate::helpers::{TigerHashMap, TigerHashSet, dup_error};
 use crate::item::Item;
 use crate::parse::ParserMemory;
 use crate::pdxfile::PdxFile;
@@ -164,6 +164,31 @@ impl Titles {
             .is_some_and(|(county, duchy)| {
                 duchy.tier == Tier::Duchy && duchy.capital_county() == Some(county)
             })
+    }
+
+    /// The provinces of the market capitals: each duchy's `market_capital` if it's a barony in
+    /// the duchy, else the capital of the duchy's capital county.
+    pub fn market_capitals(&self) -> TigerHashSet<ProvId> {
+        let mut provs = TigerHashSet::default();
+        for duchy in self.titles.values().filter(|title| title.tier == Tier::Duchy) {
+            let market = duchy
+                .block
+                .get_field_value("market_capital")
+                .filter(|barony| {
+                    Tier::try_from(*barony) == Ok(Tier::Barony)
+                        && self.is_de_jure(duchy.key.as_str(), barony.as_str())
+                })
+                .and_then(|barony| self.titles.get(barony.as_str()))
+                .or_else(|| {
+                    let county = self.titles.get(duchy.capital_county()?)?;
+                    let (barony, _) = county.first_vassal(Tier::Barony)?;
+                    self.titles.get(barony.as_str())
+                });
+            if let Some(provid) = market.and_then(|barony| barony.province()) {
+                provs.insert(provid);
+            }
+        }
+        provs
     }
 
     /// Return true iff the vassal title is in the de jure land of the liege title.
@@ -386,6 +411,11 @@ impl Title {
     /// The first direct vassal title of the given tier
     fn first_vassal(&self, tier: Tier) -> Option<(&Token, &Block)> {
         self.block.iter_definitions().find(|(key, _)| Tier::try_from(*key) == Ok(tier))
+    }
+
+    /// The province of a barony
+    fn province(&self) -> Option<ProvId> {
+        ProvId::try_from(self.block.get_field_integer("province")?).ok()
     }
 
     fn capital_of(&self) -> Option<&str> {

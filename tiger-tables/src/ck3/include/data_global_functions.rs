@@ -477,7 +477,7 @@
     ("GetReligionType", Args::Args(&[DType(Unknown)]), void),
     ("GetResolutionWithAspectRatio", Args::Args(&[]), CVector2f),
     ("GetRiteType", Args::Args(&[DType(Unknown)]), Ck3(RiteType)),
-    ("GetRoadType", Args::Args(&[DType(Unknown)]), void),
+    ("GetRoadType", Args::Args(&[IType(Item::RoadType)]), void),
     ("GetRoyalCourtHoveredArtifact", Args::Args(&[]), Ck3(Artifact)),
     ("GetRoyalCourtHoveredCharacter", Args::Args(&[]), Ck3(Character)),
     ("GetRoyalCourtSelectedArtifact", Args::Args(&[]), Ck3(Artifact)),
