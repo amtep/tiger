@@ -1195,7 +1195,8 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
         "set_great_building_slot",
         Removed("1.21", "replaced by `set_great_district_slot`"),
     ),
-    (Scopes::Province, "set_great_district", Vv(validate_great_district)),
+    // takes any district, not only great districts (tested in 1.21)
+    (Scopes::Province, "set_great_district", ScopeOrItem(Scopes::DistrictType, Item::DistrictType)),
     (Scopes::Province, "set_great_district_slot", Vv(validate_great_district)),
     (Scopes::GreatHolyWar, "set_great_holy_war_target", Vb(validate_set_ghw_target)),
     (Scopes::Culture, "set_heritage_from", Scope(Scopes::Culture)),

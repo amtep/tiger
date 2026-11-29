@@ -88,8 +88,11 @@ impl DbKind for HolySite {
         vd.field_validated_block("faith_character_modifier", |block, data| {
             let mut vd = Validator::new(block, data);
             // undocumented. 1.20 dropped it with the old `character_modifier`, and 1.21 vanilla uses
-            // it again. TODO: verify that the game shows it; vanilla has no loc for these names
-            vd.field_item("name", Item::Localization);
+            // it again, without loc. The game shows `HOLY_SITE_CHARACTER_MODIFIER_NAME` instead,
+            // with or without loc for this key (tested in 1.21)
+            if let Some(token) = vd.field_value("name") {
+                data.mark_used(Item::Localization, token.as_str());
+            }
             validate_modifs(block, data, ModifKinds::Character, vd);
         });
         vd.multi_field_validated_block("faith_character_modifier_scaled", |block, data| {
