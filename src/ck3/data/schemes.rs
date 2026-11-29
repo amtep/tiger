@@ -82,7 +82,12 @@ impl DbKind for Scheme {
 
         vd.req_field("desc");
         vd.field_validated_sc("desc", &mut sc, validate_desc);
-        vd.req_field("success_desc");
+        // The docs don't mark it required, and the GUI checks `HasSuccessDesc`. It's shown in the
+        // window for starting a scheme on a target, and the vanilla schemes that target nothing
+        // have none.
+        if !block.field_value_is("target_type", "nothing") {
+            vd.req_field("success_desc");
+        }
         vd.field_validated_sc("success_desc", &mut sc, validate_desc);
         vd.field_validated_sc("discovery_desc", &mut sc, validate_desc);
 
