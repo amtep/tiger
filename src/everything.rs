@@ -25,6 +25,7 @@ use crate::ck3::data::{
     districts::DistrictType,
     fulfillment::SpiritualFulfillmentType,
     gameconcepts::GameConcepts,
+    holding_sprawl::HoldingSprawlGraphics,
     holdings::HoldingType,
     interaction_cats::CharacterInteractionCategories,
     maa::MenAtArmsTypes,
@@ -811,6 +812,7 @@ impl Everything {
         s.spawn(|_| RoadType::validate_all(&self.database, self));
         s.spawn(|_| SplineStyle::validate_all(&self.database, self));
         s.spawn(|_| TradeGoodGraphics::validate_all(&self.database, self));
+        s.spawn(|_| HoldingSprawlGraphics::validate_all(&self.database, self));
     }
 
     #[cfg(feature = "vic3")]

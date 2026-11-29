@@ -47,7 +47,7 @@ impl DbKind for ConfederationType {
         vd.replaced_field("house_based_confederation", "confederation_base");
         let base = block.get_field_value("confederation_base").map_or("character", Token::as_str);
         // The game binary: "Confederation type '%s' is missing 'diplomatic_icon_frame_index'"
-        vd.req_field("diplomatic_icon_frame_index");
+        vd.req_field_warn("diplomatic_icon_frame_index");
         vd.field_integer("diplomatic_icon_frame_index");
 
         vd.field_script_value_builder("cohesion_base_change_monthly", |key| {
@@ -237,7 +237,7 @@ impl DbKind for ConfederationAspiration {
         });
 
         // The game binary: "Confederation aspiration type '{}' is missing 'illustration'"
-        vd.req_field("illustration");
+        vd.req_field_warn("illustration");
         vd.field_item("illustration", Item::File);
         vd.field_validated_block("cooldown", |block, data| {
             let mut vd = Validator::new(block, data);

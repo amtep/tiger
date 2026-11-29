@@ -3,6 +3,7 @@ use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
+use crate::report::{ErrorKey, err};
 use crate::token::Token;
 use crate::validator::Validator;
 
@@ -16,6 +17,18 @@ inventory::submit! {
 impl HoldingSprawlGraphics {
     pub fn add(db: &mut Db, key: Token, block: Block) {
         db.add(Item::HoldingSprawlGraphics, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        // Vanilla's comment on `default`: "referenced in code, do not remove"
+        if !db.exists(Item::HoldingSprawlGraphics, "default")
+            && let Some((key, _)) =
+                db.iter_key_block(Item::HoldingSprawlGraphics).min_by_key(|(key, _)| key.loc)
+        {
+            let msg = "holding sprawl graphics `default` is missing";
+            let info = "vanilla says the game refers to it";
+            err(ErrorKey::MissingItem).msg(msg).info(info).loc(key).push();
+        }
     }
 }
 
