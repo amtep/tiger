@@ -29,9 +29,8 @@ impl DbKind for TradeRouteEntity {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // TODO: 1.21 check the spline types once gfx/map/spline_network/spline_types is loaded,
-        // and that they are all land or all naval types, as the docs require
-        vd.field_validated_list("valid_spline_types", |_, _| ());
+        // TODO: check that they are all land or all naval types, as the docs require
+        vd.field_list_items("valid_spline_types", Item::SplineType);
         vd.field_numeric("speed");
         vd.field_numeric("min_caravan_distance");
         vd.field_integer("max_count");

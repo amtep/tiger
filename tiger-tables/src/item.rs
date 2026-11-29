@@ -434,6 +434,8 @@ pub enum Item {
     #[cfg(feature = "ck3")] Skill,
     #[cfg(feature = "ck3")] SpecialGuest,
     #[cfg(feature = "ck3")] SpiritualFulfillmentType,
+    #[cfg(feature = "ck3")] SplineStyle,
+    #[cfg(feature = "ck3")] SplineType,
     #[cfg(feature = "ck3")] Story,
     #[cfg(feature = "ck3")] Struggle,
     #[cfg(feature = "ck3")] StruggleHistory,
@@ -1689,6 +1691,10 @@ impl Item {
             Item::SpecialGuest => "common/activities/activity_types/",
             #[cfg(feature = "ck3")]
             Item::SpiritualFulfillmentType => "common/spiritual_fulfillment/",
+            #[cfg(feature = "ck3")]
+            Item::SplineStyle => "gfx/map/spline_network/spline_styles/",
+            #[cfg(feature = "ck3")]
+            Item::SplineType => "gfx/map/spline_network/spline_types/",
             #[cfg(feature = "ck3")]
             Item::Story => "common/story_cycles/",
             #[cfg(feature = "ck3")]
