@@ -246,6 +246,7 @@ impl DbKind for ConfederationAspiration {
             vd.field_integer("months");
             vd.field_integer("years");
         });
+        // TODO: verify whether the game also sets scope:house; vanilla's bloc aspirations expect it
         vd.field_effect_builder("on_changed", Tooltipped::Yes, |key| {
             let mut sc = ScopeContext::new(Scopes::Character, key);
             sc.define_name("confederation", Scopes::Confederation, key);

@@ -17,6 +17,19 @@ use crate::token::Token;
 pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> Option<ModifKinds> {
     let name_lc = Lowercase::new(name.as_str());
 
+    // The game still accepts it and shows it in tooltips (tested in 1.21)
+    if name_lc == "scheme_discovery_chance_mult"
+        && let Some(sev) = warn
+    {
+        let msg = format!("{name} may have no effect");
+        let info = "the 1.21 patch notes say it was removed, and it doesn't change scheme secrecy";
+        report(ErrorKey::Unneeded, Severity::Untidy.at_most(sev))
+            .msg(msg)
+            .info(info)
+            .loc(name)
+            .push();
+    }
+
     if let result @ Some(_) = MODIF_MAP.get(&name_lc).copied() {
         return result;
     }
