@@ -1,0 +1,103 @@
+character_is_the_root = {
+	name = "The character is the root"
+	character_target = 1001
+
+	assert = {
+		is_alive = yes
+	}
+	effect = {
+		add_gold = 10
+	}
+	expect = {
+		gold >= 10
+	}
+}
+
+title_is_the_root = {
+	name = "The title is the root"
+	title_target = k_testland
+
+	expect = {
+		exists = holder
+	}
+}
+
+character_takes_precedence_over_title = {
+	name = "The character is the root, because it takes precedence over the title"
+	character_target = 1001
+	title_target = k_testland
+
+	expect = {
+		is_alive = yes
+	}
+}
+
+targets_are_saved_scopes = {
+	name = "Targets are available as scopes in every part, wherever they are written"
+	target = {
+		flag = the_character
+		character_target = 1001
+	}
+	assert = {
+		scope:the_character = {
+			is_alive = yes
+		}
+	}
+	effect = {
+		scope:the_character = {
+			add_gold = 10
+		}
+		scope:the_title = {
+			holder = {
+				add_gold = 10
+			}
+		}
+	}
+	expect = {
+		scope:the_title = {
+			exists = holder
+		}
+	}
+	target = {
+		flag = the_title
+		title_target = k_testland
+	}
+}
+
+effects_save_scopes_for_later_parts = {
+	name = "A scope saved by an effect is available to the parts after it"
+	character_target = 1001
+
+	effect = {
+		random_courtier = {
+			save_scope_as = courtier
+		}
+	}
+	expect = {
+		scope:courtier = {
+			is_alive = yes
+		}
+	}
+	effect = {
+		scope:courtier = {
+			add_gold = 10
+		}
+	}
+	expect = {
+		scope:courtier = {
+			gold >= 10
+		}
+	}
+}
+
+title_lookups_in_effects = {
+	name = "Titles can be looked up in effects"
+
+	effect = {
+		title:k_testland = {
+			holder = {
+				add_gold = 10
+			}
+		}
+	}
+}
