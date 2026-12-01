@@ -108,6 +108,13 @@ impl DbKind for CharacterInteraction {
             sc.define_name("is_complete_monopoly", Scopes::Bool, special);
             sc.define_name("is_exploitative_monopoly", Scopes::Bool, special);
         }
+        // undocumented. Vanilla says the code refers to this interaction by name (the binary has
+        // it), and lists the scopes it gets
+        if key.is("merchant_sponsor_construction_interaction") {
+            sc.define_name("barony", Scopes::LandedTitle, key);
+            sc.define_name("building_type", Scopes::BuildingType, key);
+            sc.define_name("gold_cost", Scopes::Value, key);
+        }
         for block in block.get_field_blocks("send_option") {
             if let Some(token) = block.get_field_value("flag") {
                 sc.define_name(token.as_str(), Scopes::Bool, token);
