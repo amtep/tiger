@@ -28,30 +28,23 @@ impl LawGroup {
 
 impl DbKind for LawGroup {
     fn add_subitems(&self, _key: &Token, block: &Block, db: &mut Db) {
-        for (key, block) in block.iter_definitions() {
-            for token in block.get_field_values("flag") {
-                db.add_flag(Item::LawFlag, token.clone());
-            }
-            for block in block.get_field_blocks("triggered_flag") {
-                if let Some(token) = block.get_field_value("flag") {
-                    db.add_flag(Item::LawFlag, token.clone());
-                }
-            }
-            db.add(Item::Law, key.clone(), block.clone(), Box::new(Law {}));
-        }
         for token in block.get_field_values("flag") {
             db.add_flag(Item::LawFlag, token.clone());
         }
     }
 
-    fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
+    fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        if let Some(token) = vd.field_value("default")
-            && block.get_field_block(token.as_str()).is_none()
-        {
-            let msg = "law not defined in this group";
-            err(ErrorKey::MissingItem).msg(msg).loc(token).push();
+        if let Some(token) = vd.field_value("default") {
+            data.verify_exists(Item::Law, token);
+            if let Some((_, block)) = data.database.get_key_block(Item::Law, token.as_str())
+                && let Some(group) = block.get_field_value("law_group_type")
+                && !group.is(key.as_str())
+            {
+                let msg = format!("law {token} is in law group {group}");
+                err(ErrorKey::Conflict).msg(msg).loc(token).loc_msg(group, "law group").push();
+            }
         }
         vd.field_bool("cumulative");
 
@@ -59,29 +52,52 @@ impl DbKind for LawGroup {
 
         vd.field_bool("is_treasury_budget_group");
         vd.field_trigger_rooted("can_change_law_group", Tooltipped::Yes, Scopes::Character);
-
-        // The laws. They are validated in the Law class.
-        vd.unknown_block_fields(|_, _| ());
+        vd.field_trigger_rooted("can_have_group", Tooltipped::No, Scopes::Character);
+        vd.field_list_items("required_government_flag", Item::GovernmentFlag);
     }
 }
 
 #[derive(Clone, Debug)]
 pub struct Law {}
 
-impl Law {}
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Ck3, Item::Law, Law::add)
+}
+
+impl Law {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::Law, key, block, Box::new(Self {}));
+    }
+}
 
 impl DbKind for Law {
+    fn add_subitems(&self, _key: &Token, block: &Block, db: &mut Db) {
+        for token in block.get_field_values("flag") {
+            db.add_flag(Item::LawFlag, token.clone());
+        }
+        for block in block.get_field_blocks("triggered_flag") {
+            if let Some(token) = block.get_field_value("flag") {
+                db.add_flag(Item::LawFlag, token.clone());
+            }
+        }
+    }
+
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
         let mut sc = ScopeContext::new(Scopes::Character, key);
 
         data.verify_exists(Item::Localization, key);
+        // The docs say these two are optional
         let loca = format!("{key}_effects");
-        data.verify_exists_implied(Item::Localization, &loca, key);
+        data.mark_used(Item::Localization, &loca);
         let loca = format!("{key}_effects_not_in_prev");
         data.mark_used(Item::Localization, &loca);
         let loca = format!("{key}_subname");
         data.mark_used(Item::Localization, &loca);
+
+        vd.req_field("law_group_type");
+        vd.field_item("law_group_type", Item::LawGroup);
+        vd.field_integer("index");
 
         vd.field_item("pass_phrase", Item::Localization);
         vd.field_item("confirmation_title", Item::Localization);
@@ -129,7 +145,6 @@ impl DbKind for Law {
 
         vd.field_validated_block("succession", |block, data| {
             let mut vd = Validator::new(block, data);
-            // "generate" and "player_heir" are undocumented
             vd.field_choice(
                 "order_of_succession",
                 &[
@@ -196,16 +211,16 @@ impl DbKind for Law {
                 "gender_law",
                 &["male_only", "male_preference", "equal", "female_preference", "female_only"],
             );
-            vd.field_choice("faith", &["same_faith", "same_religion", "same_family"]);
+            vd.field_choice("faith", &["same_rite", "same_faith", "same_religion", "same_family"]);
             vd.field_bool("create_primary_tier_titles");
             vd.field_numeric("primary_heir_minimum_share");
             vd.field_bool("exclude_rulers");
             vd.field_bool("limit_to_courtiers");
+            vd.field_bool("resign_outside_realm");
+            vd.multi_field_item("required_heir_government_types", Item::GovernmentType);
         });
 
         vd.field_script_value_no_breakdown("ai_will_do", &mut sc);
-
-        // undocumented
 
         vd.field_integer("title_allegiance_opinion");
         vd.field_trigger_rooted("potential", Tooltipped::No, Scopes::Character);
