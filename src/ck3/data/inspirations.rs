@@ -50,8 +50,11 @@ impl DbKind for Inspiration {
             vd.field_effect(field, Tooltipped::No, &mut sc);
         }
 
-        for field in &["is_valid", "is_sponsor_valid", "can_sponsor"] {
+        for field in &["is_valid", "is_sponsor_valid"] {
             vd.field_trigger(field, Tooltipped::No, &mut sc);
         }
+        // The docs: "Would scope:character be a valid sponsor for this inspiration"
+        sc.define_name("character", Scopes::Character, key);
+        vd.field_trigger("can_sponsor", Tooltipped::No, &mut sc);
     }
 }
