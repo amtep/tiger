@@ -31,6 +31,13 @@ impl DbKind for TradeRouteEntity {
 
         // TODO: check that they are all land or all naval types, as the docs require
         vd.field_list_items("valid_spline_types", Item::SplineType);
+        // The game binary: "Trade route entity type '{}' has no valid_spline_types"
+        if let Some(types) = block.get_field_block("valid_spline_types")
+            && types.num_items() == 0
+        {
+            let msg = "no valid spline types";
+            err(ErrorKey::Validation).msg(msg).loc(types).push();
+        }
         vd.field_numeric("speed");
         vd.field_numeric("min_caravan_distance");
         vd.field_integer("max_count");
@@ -55,7 +62,8 @@ impl DbKind for TradeRouteEntity {
         vd.field_validated_block("route_entities", |block, data| {
             let mut vd = Validator::new(block, data);
             vd.unknown_block_fields(|name, block| {
-                if block.has_key("path_offset") {
+                let has_offset = block.has_key("path_offset");
+                if has_offset {
                     with_offset.push(name.clone());
                 } else {
                     without_offset.push(name.clone());
@@ -81,11 +89,9 @@ impl DbKind for TradeRouteEntity {
                 vd.field_script_value_rooted("count", Scopes::Character);
                 // The docs: "count is ignored with it", and the game binary: "count is ignored on
                 // a path_offset route entity in '{}'"
-                if block.has_key("path_offset")
-                    && let Some(count) = block.get_key("count")
-                {
+                if has_offset && let Some(count) = block.get_key("count") {
                     let msg = "`count` has no effect with `path_offset`";
-                    warn(ErrorKey::Validation).msg(msg).loc(count).push();
+                    warn(ErrorKey::Unneeded).msg(msg).loc(count).push();
                 }
             });
         });

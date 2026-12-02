@@ -1,10 +1,9 @@
 use crate::block::Block;
+use crate::ck3::validate::{validate_primary_and_list, validate_unique_primary};
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::GameFlags;
-use crate::helpers::{TigerHashMap, TigerHashSet};
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, err, untidy};
 use crate::token::Token;
 use crate::validator::Validator;
 
@@ -26,21 +25,7 @@ impl HoldingType {
         holdings.sort_by_key(|(key, _)| key.loc);
 
         // The game binary: "'{}' is a primary district for both '{}' and '{}'"
-        let mut primary: TigerHashMap<&str, &Token> = TigerHashMap::default();
-        for (_, block) in &holdings {
-            if let Some(district) = block.get_field_value("primary_district") {
-                if let Some(&other) = primary.get(district.as_str()) {
-                    let msg = format!("{district} is the primary district of two holding types");
-                    err(ErrorKey::Conflict)
-                        .msg(msg)
-                        .loc(district)
-                        .loc_msg(other, "other one")
-                        .push();
-                } else {
-                    primary.insert(district.as_str(), district);
-                }
-            }
-        }
+        validate_unique_primary(&holdings, "primary_district", "district", "holding types");
     }
 
     fn has_buildings(block: &Block) -> bool {
@@ -92,35 +77,9 @@ impl DbKind for HoldingType {
         vd.req_field("primary_district");
         vd.field_item("primary_district", Item::DistrictType);
         vd.field_list_items("districts", Item::DistrictType);
-        if let Some(districts) = block.get_field_block("districts") {
-            let primary = block.get_field_value("primary_district");
-            let mut seen: TigerHashSet<&Token> = TigerHashSet::default();
-            for token in districts.iter_values() {
-                // The game binary: "Duplicate holding district type {}, for holding {}"
-                if let Some(&other) = seen.get(token) {
-                    let msg = format!("district {token} is listed twice");
-                    untidy(ErrorKey::DuplicateItem)
-                        .msg(msg)
-                        .loc(token)
-                        .loc_msg(other, "first one")
-                        .push();
-                } else {
-                    seen.insert(token);
-                }
-                // The game binary: "The district '{}' can't be both a primary district and a
-                // regular district for holding {}"
-                if let Some(primary) = primary
-                    && primary == token
-                {
-                    let msg = format!("{token} is the primary district and in `districts`");
-                    err(ErrorKey::Validation)
-                        .msg(msg)
-                        .loc(token)
-                        .loc_msg(primary, "primary")
-                        .push();
-                }
-            }
-        }
+        // The game binary: "Duplicate holding district type {}, for holding {}" and "The district
+        // '{}' can't be both a primary district and a regular district for holding {}"
+        validate_primary_and_list(block, "primary_district", "districts", "district");
         vd.field_bool("can_be_inherited");
         vd.field_bool("counts_toward_domain_limit_if_disabled");
         vd.field_list_items("required_heir_government_types", Item::GovernmentType);

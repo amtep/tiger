@@ -1,6 +1,7 @@
 use crate::block::Block;
 use crate::ck3::data::titles::Tier;
 use crate::ck3::modif::ModifKinds;
+use crate::ck3::validate::validate_aptitude_breakpoints;
 use crate::context::ScopeContext;
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
@@ -40,7 +41,8 @@ impl DbKind for TradeGoodType {
         // `_default_small.dds` to fall back on
         data.verify_icon("NGameIcons|TRADE_GOOD_TYPE_ICON_PATH", key, "_small.dds");
 
-        // The docs say it's an integer, but vanilla uses fractions
+        // The docs say it's an integer, but vanilla uses fractions.
+        // TODO: verify that it's required; the docs don't say so, but every vanilla good has it
         vd.req_field("base_price");
         vd.field_numeric("base_price");
         vd.field_validated_block("origin", |block, data| {
@@ -242,7 +244,7 @@ impl DbKind for TollLevel {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // The docs name no loc, but `TollLevel.GetName` shows this key (tested in 1.21)
+        // The docs name no loca, but `TollLevel.GetName` shows this key (tested in 1.21)
         data.verify_exists(Item::Localization, key);
 
         vd.field_numeric_range("route_owner_toll_rate", 0.0..=1.0);
@@ -272,12 +274,12 @@ impl DbKind for CountyPotentialTradeGoods {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // The docs say every trade good type should have an entry here, but vanilla leaves out the
-        // goods that only buildings produce, through their production modifiers, so that isn't checked
+        // TODO: the docs say every trade good type should have an entry here, but vanilla leaves
+        // out the goods that only buildings produce, through their production modifiers. Check that
+        // each trade good type has an entry or such a modifier.
         data.verify_exists(Item::TradeGoodType, key);
 
-        vd.field_block("counties");
-        if let Some(block) = block.get_field_block("counties") {
+        vd.field_validated_block("counties", |block, data| {
             let mut vd = Validator::new(block, data);
             let mut seen: TigerHashSet<&Token> = TigerHashSet::default();
             for token in vd.values() {
@@ -297,7 +299,7 @@ impl DbKind for CountyPotentialTradeGoods {
                     seen.insert(token);
                 }
             }
-        }
+        });
     }
 }
 
@@ -348,14 +350,13 @@ impl TradeTask {
 /// `common/trade_tasks/00_trade_tasks.txt`
 const APTITUDE_LEVELS: &[&str] = &["terrible", "poor", "average", "good", "excellent"];
 
-// There is no .info file; this follows vanilla and its comments.
+// undocumented: common/trade_tasks has no .info file; this follows vanilla and its comments.
 impl DbKind for TradeTask {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
         // The game reports a missing `_gui_name` (the name) and `_desc`, and the trader's task shows
-        // them; nothing reads `<key>`, which vanilla's `_gui_name` refers to (tested in 1.21)
-        data.mark_used(Item::Localization, key.as_str());
+        // them; nothing reads `<key>` (tested in 1.21)
         for sfx in &["_desc", "_gui_name"] {
             let loca = format!("{key}{sfx}");
             data.verify_exists_implied(Item::Localization, &loca, key);
@@ -364,12 +365,7 @@ impl DbKind for TradeTask {
         vd.field_bool("default");
         // The root is the trader (tested in 1.21)
         vd.field_script_value_rooted("aptitude", Scopes::Character);
-        vd.field_validated_block("aptitude_level_breakpoints", |block, data| {
-            let mut vd = Validator::new(block, data);
-            for token in vd.values() {
-                token.expect_number();
-            }
-        });
+        vd.field_validated_block("aptitude_level_breakpoints", validate_aptitude_breakpoints);
         vd.field_item("icon", Item::File);
         vd.field_item("animation", Item::PortraitAnimation);
         vd.field_validated_block("scaling_modifiers", |block, data| {
@@ -409,7 +405,7 @@ impl TradeGoodGraphics {
     }
 }
 
-// There is no .info file; this follows vanilla.
+// undocumented: common/trade_goods_graphics has no .info file; this follows vanilla.
 impl DbKind for TradeGoodGraphics {
     fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);

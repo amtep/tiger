@@ -3,12 +3,13 @@ use crate::ck3::data::buildings::{
     building_line, building_sc, validate_asset, validate_triggered_name,
 };
 use crate::ck3::validate::validate_cost;
+use crate::ck3::validate::{validate_primary_and_list, validate_unique_primary};
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::GameFlags;
-use crate::helpers::{TigerHashMap, TigerHashSet};
+use crate::helpers::TigerHashMap;
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, err, untidy};
+use crate::report::{ErrorKey, err};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -54,21 +55,7 @@ impl DistrictType {
 
         // The game binary: "The building '{}' is a primary building for both district {} and
         // district {}"
-        let mut primary: TigerHashMap<&str, &Token> = TigerHashMap::default();
-        for (_, block) in &districts {
-            if let Some(building) = block.get_field_value("primary_building") {
-                if let Some(&other) = primary.get(building.as_str()) {
-                    let msg = format!("{building} is the primary building of two districts");
-                    err(ErrorKey::Conflict)
-                        .msg(msg)
-                        .loc(building)
-                        .loc_msg(other, "other one")
-                        .push();
-                } else {
-                    primary.insert(building.as_str(), building);
-                }
-            }
-        }
+        validate_unique_primary(&districts, "primary_building", "building", "districts");
 
         // The game binary: "Building '%s' tried to set a new district slot type '%s' despite
         // already having valid slot type '%s'. This is likely caused by the same building line
@@ -107,9 +94,8 @@ impl DbKind for DistrictType {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // TODO: verify the key; the docs name no loc, but the GUI shows
-        // `[DistrictType.GetNameNoTooltip]`, loc uses `GetDistrictType(...).GetName`, and vanilla
-        // has this key for every district
+        // The docs name no loca, but the GUI shows `[DistrictType.GetNameNoTooltip]`, which is this
+        // key (tested in 1.21), and vanilla has it for every district
         data.verify_exists(Item::Localization, key);
         // The game binary has HasGameplayDescription and HasFlavorDescription, and the suffix
         // `_desc_flavor`
@@ -149,35 +135,9 @@ impl DbKind for DistrictType {
         // The docs don't say it's optional, but vanilla leaves it out of most districts
         vd.field_bool("can_be_replaced");
         vd.field_list_items("buildings", Item::Building);
-        if let Some(buildings) = block.get_field_block("buildings") {
-            let primary = block.get_field_value("primary_building");
-            let mut seen: TigerHashSet<&Token> = TigerHashSet::default();
-            for token in buildings.iter_values() {
-                // The game binary: "Duplicate district building type {}, for district {}"
-                if let Some(&other) = seen.get(token) {
-                    let msg = format!("building {token} is listed twice");
-                    untidy(ErrorKey::DuplicateItem)
-                        .msg(msg)
-                        .loc(token)
-                        .loc_msg(other, "first one")
-                        .push();
-                } else {
-                    seen.insert(token);
-                }
-                // The game binary: "The building '{}' can't be both a primary building and a
-                // regular building for district {}"
-                if let Some(primary) = primary
-                    && primary == token
-                {
-                    let msg = format!("{token} is the primary building and in `buildings`");
-                    err(ErrorKey::Validation)
-                        .msg(msg)
-                        .loc(token)
-                        .loc_msg(primary, "primary")
-                        .push();
-                }
-            }
-        }
+        // The game binary: "Duplicate district building type {}, for district {}" and "The
+        // building '{}' can't be both a primary building and a regular building for district {}"
+        validate_primary_and_list(block, "primary_building", "buildings", "building");
         // The game binary: "'{}' is a primary building for district {}, but is marked as next
         // building for '{}'" and "District {}: building {} is not a base level building
         // (building {} has it as next)"

@@ -186,13 +186,6 @@ impl DbKind for DomicileBuilding {
     }
 
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
-        // TODO: verify scope type
-        fn sc_ai_value(key: &Token) -> ScopeContext {
-            let mut sc = ScopeContext::new(Scopes::Domicile, key);
-            sc.define_name("owner", Scopes::Character, key);
-            sc
-        }
-
         let mut vd = Validator::new(block, data);
 
         let loca = format!("{key}_domicile_building_desc");
@@ -239,11 +232,9 @@ impl DbKind for DomicileBuilding {
             validate_modifs(block, data, ModifKinds::Province, vd);
         });
 
-        vd.field_script_value_no_breakdown_builder("ai_value", sc_ai_value);
+        vd.field_script_value_no_breakdown_builder("ai_value", sc_domicile_owner);
 
         vd.multi_field_validated_block("asset", validate_building_asset);
-
-        vd.field_validated_block_sc("refund", &mut sc, validate_cost);
     }
 }
 

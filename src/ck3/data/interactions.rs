@@ -46,9 +46,9 @@ impl DbKind for CharacterInteraction {
         sc.define_name("secondary_recipient", Scopes::Character, key);
         sc.define_name("intermediary", Scopes::Character, key);
         sc.define_name("puppet_or_actor", Scopes::Character, key); // undocumented
-        // From vanilla's comments: "A special window picks the market and stores it in
-        // trade_market"; the docs say `ai_set_target` "can also set scope:trade_market" for trade
-        // market interactions. Vanilla combines it with trade good target types.
+        // undocumented, except that `ai_set_target` "can also set scope:trade_market" for trade
+        // market interactions. Vanilla's comments: "A special window picks the market and stores it
+        // in trade_market". Vanilla combines it with trade good target types.
         if let Some(interface) = block.get_field_value("interface")
             && interface.is("trade_market")
         {
@@ -309,10 +309,7 @@ impl DbKind for CharacterInteraction {
         vd.field_integer("ai_frequency"); // months
         vd.field_validated_key_block("ai_frequency_by_tier", |key, b, data| {
             let mut vd = Validator::new(b, data);
-            for tier in &["barony", "county", "duchy", "kingdom", "empire", "hegemony"] {
-                vd.req_field(tier);
-                vd.field_integer(tier);
-            }
+            validate_frequency_tiers(&mut vd);
             if block.has_key("ai_frequency") {
                 let msg = "must not have both `ai_frequency` and `ai_frequency_by_tier`";
                 warn(ErrorKey::Validation).msg(msg).loc(key).push();
@@ -348,10 +345,7 @@ impl DbKind for CharacterInteraction {
                         override_governments.insert(token.to_string(), (token.clone(), key.loc));
                     }
                 }
-                for tier in &["barony", "county", "duchy", "kingdom", "empire", "hegemony"] {
-                    vd.req_field(tier);
-                    vd.field_integer(tier);
-                }
+                validate_frequency_tiers(&mut vd);
             },
         );
         if let Some(key) =
@@ -369,6 +363,7 @@ impl DbKind for CharacterInteraction {
             if block.get_field_integer("ai_frequency").unwrap_or(0) == 0
                 && !key.is("revoke_title_interaction")
                 && !block.has_key("ai_frequency_by_tier")
+                && !block.has_key("ai_frequency_by_tier_government_override")
             {
                 let msg = "`ai_potential` will not be used if `ai_frequency` is 0";
                 warn(ErrorKey::Unneeded).msg(msg).loc(token).push();
@@ -527,5 +522,13 @@ fn validate_icon(bv: &BV, data: &Everything, sc: &mut ScopeContext) {
             vd.field_trigger("trigger", Tooltipped::No, sc);
             vd.field_icon("reference", "NGameIcons|CHARACTER_INTERACTION_ICON_PATH", ".dds");
         }
+    }
+}
+
+/// The AI frequency for each tier, in months
+fn validate_frequency_tiers(vd: &mut Validator) {
+    for tier in &["barony", "county", "duchy", "kingdom", "empire", "hegemony"] {
+        vd.req_field(tier);
+        vd.field_integer(tier);
     }
 }

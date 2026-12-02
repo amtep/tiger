@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use crate::block::{BV, Block};
-use crate::ck3::data::buildings::validate_param_modifier;
 use crate::ck3::modif::ModifKinds;
+use crate::ck3::validate::validate_param_modifier;
 use crate::context::ScopeContext;
 use crate::desc::{validate_desc, validate_desc_map};
 use crate::everything::Everything;

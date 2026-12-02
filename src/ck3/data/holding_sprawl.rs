@@ -32,7 +32,7 @@ impl HoldingSprawlGraphics {
     }
 }
 
-// There is no .info file; this follows vanilla.
+// undocumented: common/holding_sprawl_graphics has no .info file; this follows vanilla.
 impl DbKind for HoldingSprawlGraphics {
     fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
@@ -65,7 +65,7 @@ impl HoldingSprawlPattern {
     }
 }
 
-// There is no .info file; this follows vanilla.
+// undocumented: common/holding_sprawl_patterns has no .info file; this follows vanilla.
 impl DbKind for HoldingSprawlPattern {
     fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);

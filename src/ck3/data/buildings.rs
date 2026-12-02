@@ -3,6 +3,7 @@ use std::ops::Bound;
 use crate::block::{BV, Block};
 use crate::ck3::data::districts::DistrictType;
 use crate::ck3::modif::ModifKinds;
+use crate::ck3::validate::validate_param_modifier;
 use crate::context::ScopeContext;
 use crate::db::{Db, DbKind};
 use crate::desc::validate_desc;
@@ -201,14 +202,11 @@ impl DbKind for Building {
 
         vd.multi_field_value("flag");
 
-        vd.field_validated_key("ai_value", |key, bv, data| match bv {
+        vd.field_validated_build_sc("ai_value", building_sc, |bv, data, sc| match bv {
             BV::Value(token) => {
                 token.expect_integer();
             }
-            BV::Block(block) => {
-                let mut sc = building_sc(key);
-                validate_modifiers_with_base(block, data, &mut sc);
-            }
+            BV::Block(block) => validate_modifiers_with_base(block, data, sc),
         });
 
         vd.field_bool("is_graphical_background");
@@ -372,15 +370,6 @@ pub fn validate_asset(block: &Block, data: &Everything, building: bool) {
     vd.field_list_items("governments", Item::GovernmentType);
 
     vd.field_item("requires_dlc_flag", Item::DlcFeature);
-}
-
-/// A modifier block that applies when a parameter is present, or absent with `not_parameter`.
-pub fn validate_param_modifier(block: &Block, data: &Everything, itype: Item, kinds: ModifKinds) {
-    let mut vd = Validator::new(block, data);
-    vd.req_field_one_of(&["parameter", "not_parameter"]);
-    vd.field_item("parameter", itype);
-    vd.field_item("not_parameter", itype);
-    validate_modifs(block, data, kinds, vd);
 }
 
 /// A modifier block that applies to provinces that match all of its criteria.
