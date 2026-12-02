@@ -463,6 +463,7 @@ pub const DLC_MUSIC: &[&str] = &[
     "group_mp1_european_moodtrack",
     "group_mp1_generic_moodtrack",
     // CE3
+    "mx_cue_anathema",
     "mx_cue_councils_judgement",
     "mx_cue_deus_hoc_vult",
     "mx_cue_the_shepherds_flock",

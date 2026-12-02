@@ -340,7 +340,7 @@ pub const SCRIPTED_RULES: &str = "
 
 	is_kurultai_succession_chaotic = {
 		root = character
-		situation = situation
+		situation = situation # may be unset
 		situation_sub_region = situation_sub_region
 		list = {
 			disobedient_kurultai = character

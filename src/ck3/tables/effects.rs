@@ -555,7 +555,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::Character, "create_inspiration", Vbv(validate_create_inspiration)),
     (Scopes::Character, "create_legend", Vb(validate_create_legend)),
     (Scopes::Character, "create_legend_seed", Vb(validate_create_legend)),
-    (Scopes::Character, "create_maa_regiment", Vb(validate_create_maa_regiment)),
+    (Scopes::Character, "create_maa_regiment", Vbv(validate_create_maa_regiment)),
     (Scopes::None, "create_nomad_title", Vb(validate_create_nomad_title)),
     (Scopes::Character, "create_rite_from_type", Vb(validate_create_rite_from_type)),
     (Scopes::Character, "create_story", Vbv(validate_create_story)),

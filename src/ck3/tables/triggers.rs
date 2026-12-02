@@ -370,7 +370,8 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
             ("?target_title", Scope(Scopes::LandedTitle)),
             ("?target_culture", Scope(Scopes::Culture)),
             ("?target_faith", Scope(Scopes::Faith)),
-            // As in `start_scheme`, whose docs have it
+            // undocumented, but vanilla uses it (gdp_merchant_triggers.txt), as in `start_scheme`,
+            // whose docs have it
             ("?targets_nothing", Boolean),
         ]),
     ),
@@ -1362,7 +1363,8 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::LandedTitle, "has_title_law_flag", Item(Item::LawFlag)),
     (Scopes::TradeMarket, "has_toll_exception", Scope(Scopes::Character)),
     (Scopes::TradeGoodCategory, "has_trade_good_category_xp_track", Boolean),
-    // TODO: verify the scope: the docs say trade_good_type, but describe a trade route
+    // The docs describe a trade route, but the game logs "Inconsistent trigger scopes" for that
+    // scope (tested in 1.21)
     (
         Scopes::TradeGoodType,
         "has_trade_good_type",
@@ -1698,6 +1700,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Artifact, "is_holy_relic_for", Scope(Scopes::Faith)),
     (Scopes::HolySite, "is_holy_site_type", Item(Item::HolySite)),
     (Scopes::Character, "is_in_line_for_external_clerical_region", Boolean),
+    // TODO: verify the scope: the docs say none, but describe the scoped character
     (Scopes::None, "is_in_opposite_participant_group", Scope(Scopes::Character)),
     (Scopes::Rite, "is_inactive_rite", Boolean),
     (

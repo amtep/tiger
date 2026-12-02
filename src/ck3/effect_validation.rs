@@ -1,4 +1,5 @@
 use crate::block::{BV, Block};
+use crate::ck3::data::districts::DistrictType;
 use crate::ck3::data::legends::LegendChronicle;
 use crate::ck3::tables::misc::{
     BANNED_TITLE_HISTORY_TYPES, LEGEND_QUALITY, OUTBREAK_INTENSITIES, TITLE_HISTORY_TYPES,
@@ -2021,18 +2022,28 @@ pub fn validate_start_best_war(
 
 pub fn validate_create_maa_regiment(
     _key: &Token,
-    _block: &Block,
-    _data: &Everything,
+    bv: &BV,
+    data: &Everything,
     sc: &mut ScopeContext,
-    mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
-    vd.req_field_one_of(&["type", "type_of"]);
-    vd.field_item_or_target("type", sc, Item::MenAtArms, Scopes::MenAtArms);
-    vd.field_target("type_of", sc, Scopes::Regiment);
-    vd.field_bool("check_can_recruit");
-    vd.field_target("title", sc, Scopes::LandedTitle);
-    vd.field_integer("size");
+    match bv {
+        // The docs show `create_maa_regiment = light_footmen`
+        BV::Value(token) => {
+            if !data.item_exists(Item::MenAtArms, token.as_str()) {
+                validate_target(token, data, sc, Scopes::MenAtArms);
+            }
+        }
+        BV::Block(block) => {
+            let mut vd = Validator::new(block, data);
+            vd.req_field_one_of(&["type", "type_of"]);
+            vd.field_item_or_target("type", sc, Item::MenAtArms, Scopes::MenAtArms);
+            vd.field_target("type_of", sc, Scopes::Regiment);
+            vd.field_bool("check_can_recruit");
+            vd.field_target("title", sc, Scopes::LandedTitle);
+            vd.field_integer("size");
+        }
+    }
 }
 
 pub fn validate_create_task_contract(
@@ -2941,6 +2952,8 @@ pub fn validate_add_trade_good_price_modifier(
     vd.field_target("trade_good_type", sc, Scopes::TradeGoodType);
     vd.req_field("value");
     vd.field_script_value("value", sc);
+    // TODO: verify how long the modifier lasts without a duration; the game accepts it, and the
+    // docs and vanilla always give one
     validate_optional_duration(&mut vd, sc);
 }
 
@@ -3063,12 +3076,19 @@ fn validate_district_of_type(mut vd: ValueValidator, sc: Option<&mut ScopeContex
     } else {
         vd.item(Item::DistrictType);
     }
-    if let Some((_, block)) =
+    if let Some((district, block)) =
         vd.data().database.get_key_block(Item::DistrictType, vd.value().as_str())
-        && !block.field_value_is("type", kind)
     {
-        let msg = format!("{} is not a district of type {kind}", vd.value());
-        err(ErrorKey::Validation).msg(msg).loc(vd.value()).push();
+        let actual = DistrictType::kind(block);
+        if actual != kind {
+            let msg = format!("{} is a district of type {actual}, not {kind}", vd.value());
+            let defined = block.get_key("type").unwrap_or(district);
+            err(ErrorKey::Validation)
+                .msg(msg)
+                .loc(vd.value())
+                .loc_msg(defined, "defined here")
+                .push();
+        }
     }
 }
 

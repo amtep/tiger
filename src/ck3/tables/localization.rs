@@ -475,9 +475,9 @@ pub(crate) static COMPLEX_TOOLTIPS_CK3: LazyLock<TigerHashMap<&'static str, Opti
 // The table entries were verified by deleting the `#TOOLTIP:` part of the entries and viewing
 // examples of them in-game.
 // Tags left out have their value checked as a localization key. That is right for `GLOSSARY`.
-// `CONTRACT` and `SITUATION_MODIFIER_NAMED_SET` get only code-supplied values in vanilla, and
-// with a database key the game shows the raw text (in-game test, 1.20.1.2).
-// TODO: verify the 1.21 tags in game.
+// `CONTRACT`, `SITUATION_MODIFIER_NAMED_SET` and `TRADE_GOOD_CATEGORY_LEVEL` get only
+// code-supplied values in vanilla, and with a database key the game shows the raw text (in-game
+// tests, 1.20.1.2 and 1.21.0.3).
 const COMPLEX_TOOLTIPS: &[(&str, Option<Item>)] = &[
     ("accolade", None),
     ("accolade_type", Some(Item::AccoladeType)),
@@ -553,8 +553,6 @@ const COMPLEX_TOOLTIPS: &[(&str, Option<Item>)] = &[
     ("tax_slot_obligation", Some(Item::TaxSlotObligation)),
     ("tenet", Some(Item::Tenet)),
     ("terrain", Some(Item::Terrain)),
-    // TODO: verify the value, which vanilla only passes in from code
-    ("trade_good_category_level", None),
     ("trade_good_category_type", Some(Item::TradeGoodCategory)),
     ("trade_good_type", Some(Item::TradeGoodType)),
     ("trade_market", None),
