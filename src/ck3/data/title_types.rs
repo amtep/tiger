@@ -5,6 +5,7 @@ use crate::desc::validate_desc;
 use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
+use crate::report::{ErrorKey, err};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -21,6 +22,31 @@ inventory::submit! {
 impl TitleType {
     pub fn add(db: &mut Db, key: Token, block: Block) {
         db.add(Item::TitleType, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        // Vanilla says these are "used by code, and must not be removed", and the game binary has
+        // their names
+        const REQUIRED: &[&str] = &[
+            "title_type_default_dynamic",
+            "title_type_default_static",
+            "title_type_holy_order",
+            "title_type_landless_adventurer",
+            "title_type_mercenary_company",
+            "title_type_noble_family",
+            "title_type_nomad",
+        ];
+        let mut items: Vec<_> = db.iter_key_block(Item::TitleType).collect();
+        items.sort_by_key(|(key, _)| key.loc);
+        if let Some((first, _)) = items.first() {
+            for required in REQUIRED {
+                if !items.iter().any(|(key, _)| key.is(required)) {
+                    let msg = format!("{required} is missing");
+                    let info = "vanilla says the game requires it";
+                    err(ErrorKey::MissingItem).msg(msg).info(info).loc(*first).push();
+                }
+            }
+        }
     }
 
     /// The title type that a landed title's key prefix implies. The docs: in game start titles,
@@ -66,18 +92,21 @@ impl DbKind for TitleType {
             validate_title_properties(&mut vd);
         });
 
-        validate_personal_relation(&mut vd, key);
+        validate_personal_relation(&mut vd);
     }
 }
 
 /// The personal relation entry that both landed titles and title types can set.
-pub fn validate_personal_relation(vd: &mut Validator, key: &Token) {
-    let mut sc = ScopeContext::new(Scopes::Character, key);
-    sc.define_name("target", Scopes::Character, key);
-    sc.define_name("title", Scopes::LandedTitle, key);
-    sc.define_name("liege", Scopes::Character, key);
-    sc.define_name("vassal", Scopes::Character, key);
-    vd.field_validated_sc("personal_relation_entry", &mut sc, validate_desc);
+pub fn validate_personal_relation(vd: &mut Validator) {
+    let sc_entry = |key: &Token| {
+        let mut sc = ScopeContext::new(Scopes::Character, key);
+        sc.define_name("target", Scopes::Character, key);
+        sc.define_name("title", Scopes::LandedTitle, key);
+        sc.define_name("liege", Scopes::Character, key);
+        sc.define_name("vassal", Scopes::Character, key);
+        sc
+    };
+    vd.field_validated_build_sc("personal_relation_entry", sc_entry, validate_desc);
     vd.field_trigger_rooted("personal_relation_vassal", Tooltipped::No, Scopes::Character);
 }
 

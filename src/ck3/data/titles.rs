@@ -315,7 +315,7 @@ impl Title {
         vd.field_bool("ignore_titularity_for_title_weighting");
         vd.field_item("dlc_feature", Item::DlcFeature);
 
-        validate_personal_relation(&mut vd, &self.key);
+        validate_personal_relation(&mut vd);
 
         if self.tier == Tier::Duchy {
             if let Some(token) = vd.field_value("market_capital") {
@@ -413,15 +413,31 @@ impl Title {
         }
     }
 
-    /// A title property, from the title's own setting or else its title type's `properties`
+    /// A title property, from the title's own setting or else its title type's `properties`. The
+    /// type's properties override the title's own settings before an explicit `type`.
     fn property(&self, name: &str, data: &Everything) -> bool {
-        self.block
-            .get_field_bool(name)
-            .or_else(|| {
-                let (_, block) = TitleType::of_title(&self.key, &self.block, data)?;
-                block.get_field_block("properties")?.get_field_bool(name)
-            })
-            .unwrap_or(false)
+        let mut after_type = !self.block.has_key("type");
+        let mut own = None;
+        let mut own_before_type = None;
+        for field in self.block.iter_fields() {
+            if field.key().is("type") {
+                after_type = true;
+            } else if field.key().is(name)
+                && let Some(token) = field.bv().get_value()
+            {
+                if after_type {
+                    own = Some(token.is("yes"));
+                } else {
+                    own_before_type = Some(token.is("yes"));
+                }
+            }
+        }
+        own.or_else(|| {
+            let (_, block) = TitleType::of_title(&self.key, &self.block, data)?;
+            block.get_field_block("properties")?.get_field_bool(name)
+        })
+        .or(own_before_type)
+        .unwrap_or(false)
     }
 
     /// The capital county of a duchy: its `capital`, else its first county. The docs give no

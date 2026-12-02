@@ -176,22 +176,19 @@ impl ProvinceHistory {
                         );
                         err(ErrorKey::Validation).msg(msg).loc(district).push();
                     }
-                }
-                // The docs: "The holding district must be the one belonging to the holding set for
-                // the province ... a mismatched entry is skipped and logs an error"
-                if let Some(district) = block.get_field_value("type")
-                    && let Some((_, district_block)) =
-                        data.database.get_key_block(Item::DistrictType, district.as_str())
-                    && DistrictType::kind(district_block) == "holding"
-                    && let Some(holding) = holding
-                    && let Some((_, holding_block)) =
-                        data.database.get_key_block(Item::HoldingType, holding.as_str())
-                    && let Some(primary) = holding_block.get_field_value("primary_district")
-                    && !primary.is(district.as_str())
-                {
-                    let msg = format!("{district} is not the holding district of {holding}");
-                    let info = format!("the game skips it; {holding} has {primary}");
-                    err(ErrorKey::Validation).msg(msg).info(info).loc(district).push();
+                    // The docs: "The holding district must be the one belonging to the holding set
+                    // for the province ... a mismatched entry is skipped and logs an error"
+                    if kind == "holding"
+                        && let Some(holding) = holding
+                        && let Some((_, holding_block)) =
+                            data.database.get_key_block(Item::HoldingType, holding.as_str())
+                        && let Some(primary) = holding_block.get_field_value("primary_district")
+                        && !primary.is(district.as_str())
+                    {
+                        let msg = format!("{district} is not the holding district of {holding}");
+                        let info = format!("the game skips it; {holding} has {primary}");
+                        err(ErrorKey::Validation).msg(msg).info(info).loc(district).push();
+                    }
                 }
             });
         });
@@ -203,7 +200,7 @@ impl ProvinceHistory {
             vd.req_field("owner");
             vd.field_item("owner", Item::Character);
         });
-        vd.multi_field_validated_value("special_district_slot", |_, vd| {
+        vd.field_validated_value("special_district_slot", |_, vd| {
             validate_district_kind(vd, &["special"]);
         });
         vd.field_validated_value("entrepot_district_slot", |_, vd| {

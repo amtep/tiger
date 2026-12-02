@@ -149,9 +149,9 @@ impl DbKind for RoadModifiers {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // undocumented in the .info file, but vanilla's comments say: "Sets for specific roads name
-        // them in 'type'", and "An entry with no 'type' applies to all roads that no other entry
-        // claims."
+        // undocumented, but in the game binary ("Road modifiers '{}' names no roads in 'type', so
+        // it applies to nothing"), and vanilla's comments say: "Sets for specific roads name them
+        // in 'type'", and "An entry with no 'type' applies to all roads that no other entry claims."
         vd.field_list_items("type", Item::RoadType);
         // The docs: "Sea roads (road types with spline_asset_id = 1) grant none of them."
         if let Some(roads) = block.get_field_block("type") {
@@ -177,6 +177,7 @@ impl DbKind for RoadModifiers {
 
         // The .info file says that travel_modifier and character_modifier are per tier only, and
         // vanilla's comments say: "The first three blocks at entry level apply at every tier."
+        // TODO: verify the blocks at entry level, which only vanilla's comments show
         validate_road_modifier_blocks(&mut vd, false);
         for tier in 0..=5 {
             vd.field_validated_block(&format!("tier_{tier}"), |block, data| {

@@ -22,7 +22,7 @@ impl SplineType {
     }
 }
 
-// There is no .info file; this follows vanilla.
+// undocumented: gfx/map/spline_network/spline_types has no .info file; this follows vanilla.
 impl DbKind for SplineType {
     fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
@@ -88,7 +88,7 @@ impl SplineStyle {
     }
 }
 
-// There is no .info file; this follows vanilla.
+// undocumented: gfx/map/spline_network/spline_styles has no .info file; this follows vanilla.
 impl DbKind for SplineStyle {
     fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
@@ -127,8 +127,10 @@ impl DbKind for SplineStyle {
                 });
             });
         });
-        // TODO: vanilla uses only `none` and `hidden`
-        vd.field_value("connections");
+        // The game binary: "Warning, illegal token found in spline style data, defaulting connections
+        // to EConnectionSetting::None". TODO: verify whether other values exist; vanilla uses only
+        // these two.
+        vd.field_choice("connections", &["none", "hidden"]);
         vd.field_precise_numeric("max_connection_angle");
     }
 }

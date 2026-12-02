@@ -717,16 +717,21 @@ impl Character {
         vd.validate_history_blocks(|date, key, block, data| {
             let mut has_life_event = false;
             let mut has_spouse = false;
-            let mut has_betrothal = false;
+            let mut first_betrothal: Option<&Token> = None;
             for (index, (key, bv)) in block.iter_assignments_and_definitions_warn().enumerate() {
                 // The docs say only one betrothal per date entry, and the game binary has "More
                 // than one betrothal entry"
                 if key.is("create_betrothal") || key.is("create_betrothal_matrilineal") {
-                    if has_betrothal {
+                    if let Some(first) = first_betrothal {
                         let msg = "only one betrothal can be created per date entry";
-                        warn(ErrorKey::History).msg(msg).loc(key).push();
+                        warn(ErrorKey::History)
+                            .msg(msg)
+                            .loc(key)
+                            .loc_msg(first, "first one")
+                            .push();
+                    } else {
+                        first_betrothal = Some(key);
                     }
-                    has_betrothal = true;
                 }
                 if let Some((life_event_type, token)) =
                     Self::validate_life_event(date, gender, key, bv, data, &mut sc)
