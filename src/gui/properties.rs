@@ -650,7 +650,8 @@ impl GuiValidation {
             drag_drop_id => UncheckedValue, // TODO what are the options?
             dragdropargs => RawText,
             dragdropid => RawText,
-            // CK3 vanilla uses blocks, and so does Vic3 vanilla. TODO: check EU5
+            // TODO: validate the contents of the blocks. Vic3 vanilla uses blocks too, so extend
+            // this to Vic3; check EU5.
             draggable_behavior | drop_target if Game::is_ck3() => UncheckedBlock,
             draggable_behavior => UncheckedValue, // TODO
             draggable_by => MouseButtonSet(&["left", "right", "middle"]),

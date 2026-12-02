@@ -51,7 +51,7 @@ impl DbKind for Accessory {
             vd.field_value("game_entity_override"); // TODO
             vd.field_bool("inherit_rotation");
             if Game::is_ck3() {
-                // undocumented, but CK3 1.21 vanilla uses it and the game binary has it
+                // CK3 only: 1.21 vanilla uses it (props.txt), and the game binary has it
                 vd.field_bool("inherit_scale");
             }
             vd.field_item("entity", Item::Entity);
