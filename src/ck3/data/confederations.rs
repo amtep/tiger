@@ -10,6 +10,7 @@ use crate::modif::validate_modifs;
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
+use crate::validate::validate_optional_duration_int;
 use crate::validator::Validator;
 
 #[derive(Clone, Debug)]
@@ -144,6 +145,7 @@ impl DbKind for ConfederationType {
         vd.field_effect_builder("on_member_house_left", Tooltipped::No, sc_house_builder);
 
         // undocumented
+        // TODO: verify that `title` is set, like `house` in the fields above
         let sc_title_builder = |key: &Token| {
             let mut sc = ScopeContext::new(Scopes::Confederation, key);
             sc.define_name("title", Scopes::LandedTitle, key);
@@ -239,12 +241,10 @@ impl DbKind for ConfederationAspiration {
         // The game binary: "Confederation aspiration type '{}' is missing 'illustration'"
         vd.req_field_warn("illustration");
         vd.field_item("illustration", Item::File);
+        // TODO: figure out if this takes script values, as for house aspirations
         vd.field_validated_block("cooldown", |block, data| {
             let mut vd = Validator::new(block, data);
-            vd.field_integer("days");
-            vd.field_integer("weeks");
-            vd.field_integer("months");
-            vd.field_integer("years");
+            validate_optional_duration_int(&mut vd);
         });
         // TODO: verify whether the game also sets scope:house; vanilla's bloc aspirations expect it
         vd.field_effect_builder("on_changed", Tooltipped::Yes, |key| {

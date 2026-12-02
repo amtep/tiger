@@ -93,8 +93,8 @@ impl DbKind for Scheme {
 
         vd.field_item("skill", Item::Skill);
 
-        // `trade` is undocumented here, but the 1.21 modifiers log has its category modifiers,
-        // e.g. `trade_scheme_phase_duration_add`
+        // `trade` is missing from _schemes.info, but the docs of `is_scheme_category` list it, and
+        // the 1.21 modifiers log has its category modifiers, e.g. `trade_scheme_phase_duration_add`
         vd.field_choice("category", &["personal", "contract", "hostile", "political", "trade"]);
         vd.req_field("target_type");
         vd.field_choice("target_type", &["character", "title", "culture", "faith", "nothing"]);

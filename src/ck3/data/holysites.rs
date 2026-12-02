@@ -88,8 +88,8 @@ impl DbKind for HolySite {
         vd.field_validated_block("faith_character_modifier", |block, data| {
             let mut vd = Validator::new(block, data);
             // undocumented. 1.20 dropped it with the old `character_modifier`, and 1.21 vanilla uses
-            // it again, without loc. The game shows `HOLY_SITE_CHARACTER_MODIFIER_NAME` instead,
-            // with or without loc for this key (tested in 1.21)
+            // it again, without loca. The game shows `HOLY_SITE_CHARACTER_MODIFIER_NAME` instead,
+            // with or without loca for this key (tested in 1.21)
             if let Some(token) = vd.field_value("name") {
                 data.mark_used(Item::Localization, token.as_str());
             }

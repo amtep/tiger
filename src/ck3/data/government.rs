@@ -149,7 +149,12 @@ impl DbKind for Government {
             && !block.field_value_is("mechanic_type", "administrative")
         {
             let msg = "`main_tier_and_top_liege` is only for administrative governments";
-            err(ErrorKey::Validation).msg(msg).loc(value).push();
+            let report = err(ErrorKey::Validation).msg(msg).loc(value);
+            if let Some(mechanic) = block.get_field_value("mechanic_type") {
+                report.loc_msg(mechanic, "mechanic_type").push();
+            } else {
+                report.push();
+            }
         }
 
         vd.field_numeric("max_dread");
@@ -245,14 +250,13 @@ impl DbKind for Government {
         vd.field_script_value_rooted("house_power", Scopes::DynastyHouse);
         // The docs: "If a government uses noble_families, it should also have a corresponding
         // house power value"
-        if block
-            .get_field_block("government_rules")
-            .and_then(|rules| rules.get_field_bool("noble_families"))
-            .unwrap_or(false)
+        if let Some(rules) = block.get_field_block("government_rules")
+            && rules.get_field_bool("noble_families").unwrap_or(false)
+            && let Some(rule) = rules.get_key("noble_families")
             && !block.has_key("house_power")
         {
             let msg = "governments with `noble_families` should have `house_power`";
-            warn(ErrorKey::FieldMissing).msg(msg).loc(key).push();
+            warn(ErrorKey::FieldMissing).msg(msg).loc(key).loc_msg(rule, "noble_families").push();
         }
 
         vd.replaced_field("flag", "`flags` list");

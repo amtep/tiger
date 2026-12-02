@@ -235,13 +235,14 @@ impl DbKind for Law {
         vd.field_trigger_rooted("requires_approve", Tooltipped::No, Scopes::Character);
         vd.field_script_value_builder("ai_approval", |key| {
             let mut sc = ScopeContext::new(Scopes::Character, key);
-            // undocumented, but vanilla uses it in every ai_approval, always guarded with `?=` or
+            // undocumented, but the script docs list it among the event targets saved from code,
+            // and the republic laws use it in all their ai_approval, always guarded with `?=` or
             // `exists`. TODO: verify when it's set
             sc.define_name("proposer", Scopes::Character, key);
             sc
         });
         // The docs say bool, but show a block, and vanilla gives triggers.
-        // TODO: verify the scope; vanilla only has `always = no`
+        // TODO: verify the root of manual_law_change; vanilla only has `always = no`
         vd.field_trigger_rooted("manual_law_change", Tooltipped::No, Scopes::Character);
         vd.field_trigger_rooted("voting_session", Tooltipped::No, Scopes::Character);
         vd.field_script_value_rooted("term_length", Scopes::LandedTitle);
