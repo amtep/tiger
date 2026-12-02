@@ -362,22 +362,20 @@ pub fn precheck_iterator_fields(
         }
     }
     #[cfg(feature = "ck3")]
-    if Game::is_ck3()
-        && matches!(
-            name,
-            "potential_trade_ally_in_market"
-                | "potential_trade_rival_in_market"
-                | "potential_trade_ally_on_routes"
-                | "potential_trade_rival_on_routes"
-        )
-    {
-        if let Some(target) = block.get_field_value("target") {
+    if Game::is_ck3() {
+        if matches!(name, "potential_trade_ally_in_market" | "potential_trade_rival_in_market")
+            && let Some(target) = block.get_field_value("target")
+        {
             validate_target_ok_this(target, data, sc, Scopes::Character);
         }
-        if let Some(market) = block.get_field_value("trade_market") {
+        if matches!(name, "potential_trade_ally_on_routes" | "potential_trade_rival_on_routes")
+            && let Some(market) = block.get_field_value("trade_market")
+        {
             validate_target_ok_this(market, data, sc, Scopes::TradeMarket);
         }
-        if let Some(good) = block.get_field_value("trade_good_type") {
+        if name.starts_with("potential_trade_")
+            && let Some(good) = block.get_field_value("trade_good_type")
+        {
             validate_target_ok_this(good, data, sc, Scopes::TradeGoodType);
         }
     }
@@ -525,9 +523,10 @@ pub fn validate_inside_iterator(
         if let Some(token) = vd.field_value("variable") {
             sc.replace_global_list_entry(token);
         }
-    } else if name == "key_in_variable_map"
-        || name == "key_in_local_variable_map"
-        || name == "key_in_global_variable_map"
+    } else if Game::is_ck3()
+        && (name == "key_in_variable_map"
+            || name == "key_in_local_variable_map"
+            || name == "key_in_global_variable_map")
     {
         vd.req_field("variable");
         vd.ban_field("list", || format!("{listtype}_in_list"));
@@ -536,9 +535,15 @@ pub fn validate_inside_iterator(
     } else {
         vd.ban_field("list", || format!("{listtype}_in_list"));
         vd.ban_field("variable", || {
-            format!(
-                "`{listtype}_in_list`, `{listtype}_in_local_list`, `{listtype}_in_global_list`, or the `{listtype}_key_in_*variable_map` iterators"
-            )
+            if Game::is_ck3() {
+                format!(
+                    "`{listtype}_in_list`, `{listtype}_in_local_list`, `{listtype}_in_global_list`, or the `{listtype}_key_in_*variable_map` iterators"
+                )
+            } else {
+                format!(
+                    "`{listtype}_in_list`, `{listtype}_in_local_list`, or `{listtype}_in_global_list`"
+                )
+            }
         });
     }
 
