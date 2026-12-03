@@ -257,7 +257,7 @@ impl Title {
         // NOTE: There used to be a check that non-barony titles existed in the
         // title history, but that seems to be optional.
         data.verify_exists(Item::Localization, &self.key);
-        let loca = format!("{}_adj", &self.key);
+        let loca = format!("{}_adj", self.key);
         // Without `_adj`, the game shows the name without tier or article. That reads well for
         // house titles, e.g. "Gaon Company", but not for the others (tested in 1.21).
         let house_title = TitleType::of_title(&self.key, &self.block, data)
@@ -269,11 +269,11 @@ impl Title {
             data.mark_used(Item::Localization, &loca);
         }
         // The _pre is rarely defined even in vanilla
-        let loca = format!("{}_pre", &self.key);
+        let loca = format!("{}_pre", self.key);
         data.mark_used(Item::Localization, &loca);
         let definite_form = self.property("definite_form", data);
         if definite_form {
-            data.localization.suggest(&format!("{}_article", &self.key), &self.key);
+            data.localization.suggest(&format!("{}_article", self.key), &self.key);
         }
 
         let mut vd = Validator::new(&self.block, data);
