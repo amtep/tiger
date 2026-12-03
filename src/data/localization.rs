@@ -410,10 +410,7 @@ impl Localization {
 
     #[allow(dead_code)]
     pub fn exists_lang(&self, key: &str, lang: Language) -> bool {
-        if !self.locas[lang].contains_key(key) {
-            return false;
-        }
-        true
+        self.locas[lang].contains_key(key)
     }
 
     pub fn verify_exists_lang(&self, token: &Token, lang: Option<Language>) {

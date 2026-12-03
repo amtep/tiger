@@ -414,11 +414,8 @@ impl Scopes {
     pub fn from_snake_case_multi(s: &str) -> Option<Scopes> {
         let mut scopes = Scopes::empty();
         for part in s.split('|') {
-            if let Some(scope) = Scopes::from_snake_case(part) {
-                scopes |= scope;
-            } else {
-                return None;
-            }
+            let scope = Scopes::from_snake_case(part)?;
+            scopes |= scope;
         }
         // If `scopes` is still empty then probably `s` was empty.
         // Remember that `Scopes::empty()` is different from a bitfield containing `Scopes::None`.
