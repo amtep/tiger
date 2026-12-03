@@ -5,7 +5,6 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 default-run = "eu5-tiger"
 description = "Validator that checks Europa Universalis 5 user mod files for mistakes and warns about them. For example: missing localizations, or using a state trigger on a country. Europa Universalis 5 is a grand strategy game made by Paradox Interactive, and user mods are made by the players to enhance or change their game experience. This tool is for the people who make the mods."
-homepage = "https://github.com/amtep/tiger"
 repository = "https://github.com/amtep/tiger"
 readme = "../README.md"
 keywords = ["eu5", "linter", "mods", "validator"]

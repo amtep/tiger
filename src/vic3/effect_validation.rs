@@ -387,13 +387,12 @@ pub fn validate_create_character(
         vd.item_or_target(sc, Item::Culture, Scopes::Culture);
     });
     vd.field_item_or_target("religion", sc, Item::Religion, Scopes::Religion);
-    if let Some(role) = vd.field_value("role") {
-        if !data.item_exists(Item::CharacterRole, role.as_str())
-            && !data.item_exists(Item::CharacterArchetype, role.as_str())
-        {
-            let msg = "`{role}` not found as character role or character archetype";
-            err(ErrorKey::MissingItem).msg(msg).loc(role).push();
-        }
+    if let Some(role) = vd.field_value("role")
+        && !data.item_exists(Item::CharacterRole, role.as_str())
+        && !data.item_exists(Item::CharacterArchetype, role.as_str())
+    {
+        let msg = "`{role}` not found as character role or character archetype";
+        err(ErrorKey::MissingItem).msg(msg).loc(role).push();
     }
     vd.field_validated_value("female", |_, mut vd| {
         vd.maybe_bool();
