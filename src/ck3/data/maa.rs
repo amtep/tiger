@@ -166,7 +166,7 @@ impl MenAtArmsType {
         }
 
         data.verify_exists(Item::Localization, &self.key);
-        let loca = format!("{}_flavor", &self.key);
+        let loca = format!("{}_flavor", self.key);
         data.verify_exists_implied(Item::Localization, &loca, &self.key);
 
         vd.multi_field_validated_block("illustration", |block, data| {

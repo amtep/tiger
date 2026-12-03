@@ -451,10 +451,10 @@ pub fn validate_datatypes(
             // This is worth warning about.
             // Real life example: [ROOT.Char.Custom2('RelationToMeShort', schemer)]
             if sc.is_name_defined(code.name.as_str(), data).is_some() && !game_concept_formatting {
-                let msg = format!("`{}` is both a named scope and a game concept here", &code.name);
+                let msg = format!("`{}` is both a named scope and a game concept here", code.name);
                 let info = format!(
                     "The game concept will take precedence. Do `{}.Self` if you want the named scope.",
-                    &code.name
+                    code.name
                 );
                 warn(ErrorKey::Datafunctions).msg(msg).info(info).loc(&code.name).push();
             }
@@ -549,7 +549,7 @@ pub fn validate_datatypes(
         // If it's still not found, warn and exit.
         if !found {
             // TODO: If there is a Custom of the same name, suggest that
-            let msg = format!("unknown datafunction {}", &code.name);
+            let msg = format!("unknown datafunction {}", code.name);
             if let Some(alternative) = lookup_alternative(code.name.as_str()) {
                 let info = format!("did you mean {alternative}?");
                 warn(ErrorKey::Datafunctions).msg(msg).info(info).loc(&code.name).push();
