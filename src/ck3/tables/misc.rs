@@ -569,10 +569,6 @@ pub const SEXUALITIES: &[&str] = &["heterosexual", "homosexual", "bisexual", "as
 pub const SUPPORT_TYPES: &[&str] =
     &["lectern", "tall", "short_pillow", "tall_pillow", "armorstand", "short"];
 
-/// The objects a scripted test can point at, in order of precedence: when a test (or one of its
-/// `target` blocks) sets more than one of these fields, the first one in this list wins.
-// LAST UPDATED CK3 VERSION 1.21.0
-// Taken from tests/_tests.info
 pub const SCRIPTED_TEST_TARGETS: &[ScriptedTestTarget] = &[
     ScriptedTestTarget {
         field: "character_target",

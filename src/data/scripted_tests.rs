@@ -12,14 +12,10 @@ use crate::tooltipped::Tooltipped;
 use crate::trigger::validate_trigger;
 use crate::validator::Validator;
 
-/// A kind of game object that a scripted test can point at.
 #[derive(Clone, Copy, Debug)]
 pub struct ScriptedTestTarget {
-    /// The field that selects the object. Its value is the key of an `item`.
     pub field: &'static str,
-    /// The scope type of the selected object.
     pub scope: Scopes,
-    /// The item type that the field's value is looked up in.
     pub item: Item,
 }
 
@@ -42,18 +38,13 @@ impl DbKind for ScriptedTest {
         let mut vd = Validator::new(block, data);
         vd.field_value("name");
 
-        // The root of the test is its own target. A test without one has no root.
         let root = validate_target_fields(&mut vd, targets).unwrap_or(Scopes::None);
         let mut sc = ScopeContext::new(root, key);
 
-        // All the `target` blocks are saved before any part of the test runs.
         vd.multi_field_validated_block("target", |block, data| {
             validate_target(block, data, &mut sc, targets);
         });
 
-        // The parts run in the order they are written, in one shared scope context, so that a
-        // scope saved by an effect is available to the parts after it. Temporary scopes only last
-        // for the part that saved them.
         for part in ["assert", "effect", "expect"] {
             vd.multi_field(part);
         }
@@ -77,9 +68,6 @@ impl DbKind for ScriptedTest {
     }
 }
 
-/// Validate the fields in `vd`'s block that select a game object.
-/// Returns the scope type of the selected object, or `None` if the block selects nothing.
-/// If the block selects more than one, the first of `targets` takes precedence.
 fn validate_target_fields(vd: &mut Validator, targets: &[ScriptedTestTarget]) -> Option<Scopes> {
     let mut selected = None;
     for target in targets {
@@ -90,7 +78,6 @@ fn validate_target_fields(vd: &mut Validator, targets: &[ScriptedTestTarget]) ->
     selected
 }
 
-/// Validate one `target` block and add the scope it saves to `sc`.
 fn validate_target(
     block: &Block,
     data: &Everything,
@@ -105,7 +92,6 @@ fn validate_target(
     }
 }
 
-/// The game-specific list of objects that a scripted test can point at.
 fn scripted_test_targets() -> &'static [ScriptedTestTarget] {
     match Game::game() {
         #[cfg(feature = "ck3")]
