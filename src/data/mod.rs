@@ -49,6 +49,8 @@ pub mod scripted_lists;
 pub mod scripted_modifiers;
 #[cfg(any(feature = "ck3", feature = "vic3"))]
 pub mod scripted_rules;
+#[cfg(feature = "ck3")]
+pub mod scripted_tests;
 pub mod scripted_triggers;
 #[cfg(feature = "jomini")]
 pub mod trigger_localization;

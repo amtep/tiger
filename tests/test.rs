@@ -272,3 +272,74 @@ fn test_mod3() {
     dbg!(&reports);
     assert!(reports.is_empty());
 }
+
+#[test]
+fn test_mod4() {
+    let mut reports = check_mod_helper("mod4");
+
+    let valid = "tests/valid_tests.txt";
+    let report = take_report_contains(&mut reports, valid, "");
+    assert!(dbg!(report).is_none());
+
+    let invalid = "tests/invalid_tests.txt";
+    let expected = [
+        (
+            "title k_missing not defined in common/landed_titles/",
+            2,
+            17,
+            "scripted test title_target that does not exist",
+        ),
+        (
+            "character 4040 not defined in history/characters/",
+            6,
+            21,
+            "scripted test character_target that does not exist",
+        ),
+        (
+            "title k_absent not defined in common/landed_titles/",
+            12,
+            18,
+            "scripted test target block with a title that does not exist",
+        ),
+        (
+            "title k_nowhere not defined in common/landed_titles/",
+            18,
+            9,
+            "scripted test effect with a title that does not exist",
+        ),
+        ("unknown token `frobnicate_character`", 30, 3, "scripted test with an unknown effect"),
+        ("unknown token `is_frobnicated`", 38, 3, "scripted test with an unknown trigger"),
+        (
+            "scope:never_saved might not be available here",
+            46,
+            3,
+            "scripted test with a scope that is never saved",
+        ),
+        (
+            "scope:saved_too_late might not be available here",
+            56,
+            3,
+            "scripted test with a scope saved after it is used",
+        ),
+        (
+            "`is_alive` is for character but scope seems to be landed title",
+            71,
+            3,
+            "scripted test with a trigger for the wrong root scope",
+        ),
+        (
+            "`is_alive` is for character but scope seems to be none",
+            77,
+            3,
+            "scripted test with a trigger but no root",
+        ),
+        ("unknown field `titel_target`", 83, 2, "scripted test with a misspelled field"),
+        ("required field `flag` missing", 87, 11, "scripted test target block without a flag"),
+    ];
+    for (msg, line, column, case) in expected {
+        take_report_pointer(&mut reports, invalid, msg, line, column).expect(case);
+    }
+
+    dbg!(&reports);
+    assert!(reports.is_empty());
+}

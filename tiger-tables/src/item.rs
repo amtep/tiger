@@ -209,6 +209,8 @@ pub enum Item {
     ProductionMethod,
     #[cfg(any(feature = "ck3", feature = "imperator"))]
     Region,
+    #[cfg(any(feature = "ck3", feature = "vic3"))]
+    ScriptedTest,
     #[cfg(any(feature = "ck3", feature = "eu5"))]
     Situation,
     #[cfg(any(feature = "vic3", feature = "hoi4"))] 
@@ -552,7 +554,6 @@ pub enum Item {
     #[cfg(feature = "vic3")] RelationsThreshold,
     #[cfg(feature = "vic3")] ScriptedButton,
     #[cfg(feature = "vic3")] ScriptedProgressBar,
-    #[cfg(feature = "vic3")] ScriptedTest,
     #[cfg(feature = "vic3")] SecretGoal,
     #[cfg(feature = "vic3")] Skin,
     #[cfg(feature = "vic3")] ShipGroup,
@@ -1211,6 +1212,15 @@ impl Item {
                 Game::Ck3 => "map_data/geographical_regions/",
                 #[cfg(feature = "imperator")]
                 Game::Imperator => "map_data/regions.txt",
+                #[allow(unreachable_patterns)]
+                _ => unreachable!(),
+            },
+            #[cfg(any(feature = "ck3", feature = "vic3"))]
+            Item::ScriptedTest => match Game::game() {
+                #[cfg(feature = "ck3")]
+                Game::Ck3 => "tests/",
+                #[cfg(feature = "vic3")]
+                Game::Vic3 => "tools/scripted_tests/",
                 #[allow(unreachable_patterns)]
                 _ => unreachable!(),
             },
@@ -1897,8 +1907,6 @@ impl Item {
             Item::ScriptedButton => "common/scripted_buttons/",
             #[cfg(feature = "vic3")]
             Item::ScriptedProgressBar => "common/scripted_progress_bars/",
-            #[cfg(feature = "vic3")]
-            Item::ScriptedTest => "tools/scripted_tests/",
             #[cfg(feature = "vic3")]
             Item::SecretGoal => "",
             #[cfg(feature = "vic3")]

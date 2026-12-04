@@ -1,0 +1,90 @@
+unknown_title_target = {
+	title_target = k_missing
+}
+
+unknown_character_target = {
+	character_target = 4040
+}
+
+unknown_target_title = {
+	target = {
+		flag = the_title
+		title_target = k_absent
+	}
+}
+
+unknown_title_lookup = {
+	effect = {
+		title:k_nowhere = {
+			holder = {
+				add_gold = 10
+			}
+		}
+	}
+}
+
+unknown_effect = {
+	character_target = 1001
+
+	effect = {
+		frobnicate_character = yes
+	}
+}
+
+unknown_trigger = {
+	character_target = 1001
+
+	expect = {
+		is_frobnicated = yes
+	}
+}
+
+unknown_saved_scope = {
+	character_target = 1001
+
+	expect = {
+		scope:never_saved = {
+			is_alive = yes
+		}
+	}
+}
+
+scope_used_before_it_is_saved = {
+	character_target = 1001
+
+	expect = {
+		scope:saved_too_late = {
+			is_alive = yes
+		}
+	}
+	effect = {
+		random_courtier = {
+			save_scope_as = saved_too_late
+		}
+	}
+}
+
+trigger_in_the_wrong_scope = {
+	title_target = k_testland
+
+	expect = {
+		is_alive = yes
+	}
+}
+
+test_without_a_root = {
+	expect = {
+		is_alive = yes
+	}
+}
+
+unknown_field = {
+	character_target = 1001
+	titel_target = k_testland
+}
+
+target_without_a_flag = {
+	target = {
+		title_target = k_testland
+	}
+}

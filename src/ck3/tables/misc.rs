@@ -2,7 +2,10 @@
 
 use std::sync::LazyLock;
 
+use crate::data::scripted_tests::ScriptedTestTarget;
 use crate::helpers::TigerHashMap;
+use crate::item::Item;
+use crate::scopes::Scopes;
 
 pub use tiger_tables::ck3::misc::CUSTOM_RELIGION_LOCAS;
 
@@ -565,6 +568,15 @@ pub const SEXUALITIES: &[&str] = &["heterosexual", "homosexual", "bisexual", "as
 // Taken from gfx/court_scene/scene_settings/scene_settings_indian_1_g1.txt
 pub const SUPPORT_TYPES: &[&str] =
     &["lectern", "tall", "short_pillow", "tall_pillow", "armorstand", "short"];
+
+pub const SCRIPTED_TEST_TARGETS: &[ScriptedTestTarget] = &[
+    ScriptedTestTarget {
+        field: "character_target",
+        scope: Scopes::Character,
+        item: Item::Character,
+    },
+    ScriptedTestTarget { field: "title_target", scope: Scopes::LandedTitle, item: Item::Title },
+];
 
 // LAST UPDATED CK3 VERSION 1.20.1
 // Taken from recent_history description in triggers.log
