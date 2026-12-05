@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use crate::block::{BV, Block};
 use crate::ck3::tables::misc::{TARGET_FILTERS, old_target_filter};
 use crate::ck3::validate::{
@@ -29,6 +31,21 @@ inventory::submit! {
 impl CharacterInteraction {
     pub fn add(db: &mut Db, key: Token, block: Block) {
         db.add(Item::CharacterInteraction, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        // The game binary: "merchant_sponsor_construction_interaction is not defined"
+        const REQUIRED: &str = "merchant_sponsor_construction_interaction";
+        // Point at the mod's first interaction if it has one, so that the report shows
+        if !db.exists(Item::CharacterInteraction, REQUIRED)
+            && let Some(first) = db
+                .iter_keys(Item::CharacterInteraction)
+                .min_by_key(|key| (Reverse(key.loc.kind), key.loc))
+        {
+            let msg = format!("{REQUIRED} is missing");
+            let info = "the game refers to it by name";
+            err(ErrorKey::MissingItem).msg(msg).info(info).loc(first).push();
+        }
     }
 }
 

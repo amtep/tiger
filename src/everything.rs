@@ -28,6 +28,7 @@ use crate::ck3::data::{
     holding_sprawl::HoldingSprawlGraphics,
     holdings::HoldingType,
     interaction_cats::CharacterInteractionCategories,
+    interactions::CharacterInteraction,
     maa::MenAtArmsTypes,
     prov_history::ProvinceHistories,
     prov_terrain::{ProvinceProperties, ProvinceTerrains},
@@ -811,6 +812,7 @@ impl Everything {
         s.spawn(|_| HoldingType::validate_all(&self.database, self));
         s.spawn(|_| RoadModifiers::validate_all(&self.database, self));
         s.spawn(|_| TitleType::validate_all(&self.database, self));
+        s.spawn(|_| CharacterInteraction::validate_all(&self.database, self));
         s.spawn(|_| RoadType::validate_all(&self.database, self));
         s.spawn(|_| SplineStyle::validate_all(&self.database, self));
         s.spawn(|_| TradeGoodGraphics::validate_all(&self.database, self));
