@@ -17,7 +17,7 @@ static SCOPE_TO_SCOPE_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Scopes)>
         hash
     });
 
-/// LAST UPDATED CK3 VERSION 1.21.0
+/// LAST UPDATED CK3 VERSION 1.21.1
 /// See `event_targets.log` from the game data dumps
 /// These are scope transitions that can be chained like `root.joined_faction.faction_leader`
 const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
@@ -77,6 +77,7 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
     (Scopes::LandedTitle.union(Scopes::Province), "county", Scopes::LandedTitle),
     (Scopes::LandedTitle, "county_active_holy_site", Scopes::HolySite),
     (Scopes::LandedTitle.union(Scopes::Province), "county_controller", Scopes::Character),
+    (Scopes::LandedTitle, "county_trade_post_province", Scopes::Province),
     (Scopes::Character, "court_owner", Scopes::Character),
     (Scopes::Artifact, "creator", Scopes::Character),
     (
@@ -327,7 +328,8 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
     (Scopes::Character, "top_superior", Scopes::Character),
     (Scopes::TradeGoodType, "trade_good_need_category", Scopes::TradeGoodCategory),
     (Scopes::LandedTitle, "trade_market", Scopes::TradeMarket),
-    (Scopes::TradeMarket, "trade_market_owner", Scopes::LandedTitle),
+    (Scopes::TradeMarket, "trade_market_capital", Scopes::LandedTitle),
+    (Scopes::TradeMarket, "trade_market_owner", Scopes::Character),
     (Scopes::Province, "trade_post_district", Scopes::District),
     (Scopes::Province, "trade_post_owner", Scopes::Character),
     (Scopes::TradeRoute, "trade_route_owner", Scopes::Character),
@@ -360,7 +362,7 @@ static SCOPE_PREFIX_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Scopes, Ar
         hash
     });
 
-/// LAST UPDATED CK3 VERSION 1.21.0
+/// LAST UPDATED CK3 VERSION 1.21.1
 /// See `event_targets.log` from the game data dumps
 /// These are absolute scopes (like character:100000) and scope transitions that require
 /// a key (like `root.cp:councillor_steward`)
