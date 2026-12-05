@@ -2770,8 +2770,8 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         "title_join_faction_chance",
         Block(&[("target", Scope(Scopes::Faction)), ("+value", CompareValue)]),
     ),
-    (Scopes::Character, "title_law_group_at_maximum_level", Item(Item::LawGroup)),
-    (Scopes::Character, "title_law_group_at_minimum_level", Item(Item::LawGroup)),
+    (Scopes::LandedTitle, "title_law_group_at_maximum_level", Item(Item::LawGroup)),
+    (Scopes::LandedTitle, "title_law_group_at_minimum_level", Item(Item::LawGroup)),
     (Scopes::LandedTitle, "title_will_leave_sub_realm_on_succession", Scope(Scopes::Character)),
     (Scopes::TollLevel, "toll_tier", CompareValue),
     (
