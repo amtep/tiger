@@ -48,7 +48,7 @@ impl DbKind for Inspiration {
         }
 
         for field in &["is_valid", "is_sponsor_valid"] {
-            vd.field_trigger(field, Tooltipped::No, &mut sc);
+            vd.field_trigger_builder(field, Tooltipped::No, sc_inspiration);
         }
         // The docs: "Would scope:character be a valid sponsor for this inspiration"
         vd.field_trigger_builder("can_sponsor", Tooltipped::No, |key| {
