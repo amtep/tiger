@@ -1,6 +1,7 @@
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Hash, Display, EnumString)]
 #[strum(use_phf)]
 pub enum Ck3Datatype {
+    AIConstructionScore,
     AIUnitWatchWindow,
     AIWarCoordinatorWatchWindow,
     AIWatchWindow,
@@ -980,6 +981,7 @@ pub enum Ck3Datatype {
     RiteType,
     RiteWindow,
     Road,
+    RoadTier,
     RoadType,
     RoyalCourtScreenshotWindow,
     RoyalCourtWindow,
@@ -1230,6 +1232,8 @@ pub enum Ck3Datatype {
     TradeGoodWindow,
     TradeMapIconGood,
     TradeMarket,
+    TradeMarketCompetition,
+    TradeMarketCompetitor,
     TradeMarketGood,
     TradeMarketGroup,
     TradeMarketIcon,
@@ -1247,6 +1251,8 @@ pub enum Ck3Datatype {
     TradeNeed,
     TradeNeedAmounts,
     TradeNeedColumn,
+    TradeNeedEffectChange,
+    TradeNeedEffectHolding,
     TradeNeedGoodAmount,
     TradeNeedsCounty,
     TradeNeedsHolding,
@@ -1258,6 +1264,7 @@ pub enum Ck3Datatype {
     TradeRouteMarketNeeds,
     TradeRouteNeed,
     TradeRoutePlanner,
+    TradeRouteProfitMonth,
     TradeTaskType,
     TradeTransaction,
     TradeWindow,
