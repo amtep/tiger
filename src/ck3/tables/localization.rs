@@ -31,6 +31,7 @@ const BUILTIN_MACROS: &[&str] = &[
     "ARTIFACT_NAME",
     "BACKEND",
     "BALANCE",
+    "BARONY",
     "BASELINE",
     "BASE_NAME",
     "BATTLENAME",
@@ -117,6 +118,7 @@ const BUILTIN_MACROS: &[&str] = &[
     "DESCRIPTION",
     "DESCRIPTION_AND_EFFECT",
     "DESC_KEY",
+    "DESTINATION",
     "DIARCHY_TYPE",
     "DISABLED",
     "DISBANDED",
@@ -151,6 +153,7 @@ const BUILTIN_MACROS: &[&str] = &[
     "EVENT_TITLE",
     "EXAMPLE",
     "EXPENSE_DESC",
+    "EXPIRATION_DATE",
     "EXPIRES",
     "EXTORTIONATE_RANSOM_COST",
     "EXTRA_REASON",
@@ -314,6 +317,7 @@ const BUILTIN_MACROS: &[&str] = &[
     "PARENT_KEY",
     "PARTICIPANT_GROUP",
     "PARTICIPANT_LIST",
+    "PATH",
     "PATH_DURATION_DIFF",
     "PATRONYM",
     "PENALTY",
@@ -397,6 +401,7 @@ const BUILTIN_MACROS: &[&str] = &[
     "SOURCES",
     "SPREAD_CHANCE",
     "SPREAD_DEBUG_BREAKDOWN",
+    "STACK",
     "STATUS",
     "STRENGTH",
     "STRING",
@@ -452,6 +457,7 @@ const BUILTIN_MACROS: &[&str] = &[
     "VASSAL_CONVERSION_TEXT",
     "VIEW_NAME",
     "WAR",
+    "WARNINGS",
     "WARSCORE",
     "WAR_NAME",
     "WHAT",
@@ -470,7 +476,7 @@ pub(crate) static COMPLEX_TOOLTIPS_CK3: LazyLock<TigerHashMap<&'static str, Opti
 /// Handling of `#TOOLTIP:tag:value` formatting in localization. The table contains the tag strings
 /// and the corresponding item type of the value. If the item type is `None`, it means the value is
 /// a runtime id which cannot be validated statically.
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.1
 // The list of tag types can be found in localization/english/tooltip_structs_l_english.yml
 // The table entries were verified by deleting the `#TOOLTIP:` part of the entries and viewing
 // examples of them in-game.
@@ -483,6 +489,8 @@ const COMPLEX_TOOLTIPS: &[(&str, Option<Item>)] = &[
     ("accolade_type", Some(Item::AccoladeType)),
     ("activity", None),
     ("activity_type", Some(Item::ActivityType)),
+    // TODO: verify; its first value is a `$PROVINCE$`
+    ("ai_construction_score", Some(Item::Province)),
     ("ai_personality", None),
     ("army", None),
     ("artifact", None),
@@ -533,6 +541,8 @@ const COMPLEX_TOOLTIPS: &[(&str, Option<Item>)] = &[
     ("religion", Some(Item::Religion)),
     ("religion_family", Some(Item::ReligionFamily)),
     ("rite", None),
+    ("road", None),
+    ("road_tier", None),
     // TODO This tooltip takes five tokens while ComplexTooltip handles up to three.
     ("scaled_static_modifier", Some(Item::Modifier)),
     ("scheme", None),
