@@ -264,12 +264,6 @@ impl DbKind for Building {
                 validate_modifiers(&mut vd, is_duchy_capital);
             });
             vd.field_bool("skip_internal_fulfillment");
-            // The trade good type docs and the game binary have `skip_internal_fulfillment`, and the
-            // binary doesn't have the spelling of the building docs
-            vd.advice_field(
-                "skip_internal_fullfilment",
-                "docs say `skip_internal_fullfilment` but it's `skip_internal_fulfillment`",
-            );
             // undocumented; vanilla gives a count
             vd.field_integer("can_be_filled_multiple_times");
 
