@@ -13,7 +13,7 @@ pub static DEFINES_MAP: LazyLock<TigerHashMap<&'static str, DefineType>> = LazyL
     hash
 });
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.1
 // See common/defines. Remember the ones in ../jomini/
 const DEFINES: &[(&str, DefineType)] = &[
     ("NAI|ADMIN_REALM_TOP_LIEGE_DEFENSIVE_WAR_INFLUENCE_SPENDING_FLOOR", DefineType::Number),
@@ -284,6 +284,8 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NAI|TITLE_GRANT_HATE_THRESHOLD", DefineType::Number),
     ("NAI|TITLE_GRANT_VASSAL_CHILD_SUCCESSION_DISTANCE", DefineType::Number),
     ("NAI|TOUGHNESS_SCORE_MULT", DefineType::Number),
+    ("NAI|TRADE_ROUTE_EDIT_MIN_PROFIT_GAIN", DefineType::Number),
+    ("NAI|TRADE_ROUTE_EDIT_MIN_VOLUME_GAIN", DefineType::Number),
     ("NAI|UNIT_LOOKUP_SIZE_HINT", DefineType::Number),
     ("NAI|UPDATE_SPLIT_MERGE_TICK", DefineType::Number),
     ("NAI|UPDATE_TARGETS_TICK", DefineType::Number),
@@ -1467,6 +1469,7 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NGui|DECISION_DETAILS_VIEW_POSITION_DEFAULT", DefineType::NumberList),
     ("NGui|DEFAULT_EVENT_HEADER_BACKGROUND_PATH", DefineType::Item(Item::File)),
     ("NGui|DISABLE_SHORTCUT_ACCESS_FOR_WINDOW_NAMES", DefineType::StringList),
+    ("NGui|DOMICILE_WINDOW_SWITCH_RIGHT_PANEL_LEFT_THRESHOLD", DefineType::Number),
     ("NGui|EVENT_OPTIONS_DISABLED_TIME", DefineType::Number),
     ("NGui|EVENT_OPTIONS_SHOWN_HIDE_UNAVAILABLE", DefineType::Number),
     ("NGui|EVENT_PORTRAIT_DEFAULT_ENVIRONMENT", DefineType::String),
@@ -1721,6 +1724,7 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NMapIcon|STRAITS_VISIBLE_ZOOM_STEPS", DefineType::NumberList),
     ("NMapIcon|TITLE_CAPITAL_VISIBLE_ZOOM_STEPS", DefineType::NumberList),
     ("NMapIcon|TOP_PRODUCED_GOOD_VISIBLE_ZOOM_STEPS", DefineType::NumberList),
+    ("NMapIcon|TRADE_MARKET_ENTREPOT_VISIBLE_ZOOM_STEPS", DefineType::NumberList),
     ("NMapIcon|TRADE_MARKET_SMALL_VISIBLE_ZOOM_STEPS", DefineType::NumberList),
     ("NMapIcon|TRADE_MARKET_VISIBLE_ZOOM_STEPS", DefineType::NumberList),
     ("NMapIcon|UNIQUE_BUILDINGS_VISIBLE_ZOOM_STEPS", DefineType::NumberList),
@@ -1744,6 +1748,8 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NMapModes|COUNCIL_FIND_SECRETS_COLOR_LANDED", DefineType::Color),
     ("NMapModes|COUNCIL_FIND_SECRETS_COLOR_LIEGE", DefineType::Color),
     ("NMapModes|COUNCIL_FIND_SECRETS_COLOR_VASSAL", DefineType::Color),
+    ("NMapModes|COUNCIL_GROW_SETTLEMENTS_HIGH", DefineType::Color),
+    ("NMapModes|COUNCIL_GROW_SETTLEMENTS_LOW", DefineType::Color),
     ("NMapModes|COUNCIL_PROSPERITY_HIGH", DefineType::Color),
     ("NMapModes|COUNCIL_PROSPERITY_LOW", DefineType::Color),
     ("NMapModes|COUNTY_CONTROL_ABSOLUTE", DefineType::Color),
@@ -1972,6 +1978,7 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NProvince|DEFAULT_PROVINCE_SIZE", DefineType::Number),
     ("NProvince|DEFAULT_PROVINCE_SIZE_BASELINE", DefineType::Number),
     ("NProvince|MAX_BUILDINGS", DefineType::Integer),
+    ("NProvince|MAX_DISTRICTS", DefineType::Integer),
     ("NProvince|MAX_PROVINCE_SIZE_LEVEL", DefineType::Number),
     ("NProvince|MAX_PROVINCE_SIZE_VALUE", DefineType::Number),
     ("NProvince|PROVINCE_SIZE_BASE_MONTHLY_CHANGE", DefineType::Number),
@@ -2347,6 +2354,8 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NTrade|TRADE_CATEGORY_BASE_MONTHLY_XP_GAIN", DefineType::Number),
     ("NTrade|TRADE_CATEGORY_XP_LEVEL_THRESHOLD", DefineType::Number),
     ("NTrade|TRADE_ROUTE_INCOME_CAUSE_MIN_SHARE_OF_CHANGE", DefineType::Number),
+    ("NTrade|TRADE_ROUTE_PROFIT_HISTORY_MONTHS", DefineType::Number),
+    ("NTrade|TRADE_ROUTE_STOP_SIDE_SWITCH_MARGIN", DefineType::Number),
     ("NTrade|TRADE_ROUTE_VALUE_CHANGE_NOTIFICATION_THRESHOLD", DefineType::Number),
     ("NTravelRouteGraphics|UNIT_IDLE_ANGLE_RADIANS", DefineType::Number),
     ("NTravelRouteGraphics|UNIT_MOVEMENT_CATCHUP_DISTANCE", DefineType::Number),
