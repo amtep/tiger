@@ -566,7 +566,9 @@ impl Localization {
             }
             LocaValue::Tooltip(token) => {
                 // TODO: should this be validated with validate_localization_sc ? (remember to avoid infinite loops)
-                if !(Game::is_vic3() && token.is("BREAKDOWN_TAG")) {
+                // A `[` marks a key that a code block generates, which can't be checked
+                if !((Game::is_vic3() && token.is("BREAKDOWN_TAG")) || token.as_str().contains('['))
+                {
                     data.localization.verify_exists_lang(token, Some(lang));
                 }
             }
@@ -574,7 +576,7 @@ impl Localization {
             LocaValue::ComplexTooltip(tag, token) => {
                 // TODO: if any of the three are datatype expressions, validate them.
                 #[cfg(feature = "ck3")]
-                if Game::is_ck3() && !token.starts_with("[") && !is_builtin_macro(token) {
+                if Game::is_ck3() && !token.as_str().contains('[') && !is_builtin_macro(token) {
                     match COMPLEX_TOOLTIPS_CK3.get(&*tag.as_str().to_lowercase()).copied() {
                         None => {
                             // TODO: should this be validated with validate_localization_sc ? (remember to avoid infinite loops)
@@ -585,7 +587,7 @@ impl Localization {
                     }
                 }
                 #[cfg(feature = "vic3")]
-                if Game::is_vic3() && !token.starts_with("[") && !is_builtin_macro(token) {
+                if Game::is_vic3() && !token.as_str().contains('[') && !is_builtin_macro(token) {
                     data.localization.verify_exists_lang(token, Some(lang));
                 }
                 // TODO: - imperator -
