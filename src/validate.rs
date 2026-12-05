@@ -367,9 +367,10 @@ pub fn precheck_iterator_fields(
             && let Some(target) = block.get_field_value("target")
         {
             validate_target_ok_this(target, data, sc, Scopes::Character);
-        }
-        if matches!(name, "potential_trade_ally_on_routes" | "potential_trade_rival_on_routes")
-            && let Some(market) = block.get_field_value("trade_market")
+        } else if matches!(
+            name,
+            "potential_trade_ally_on_routes" | "potential_trade_rival_on_routes"
+        ) && let Some(market) = block.get_field_value("trade_market")
         {
             validate_target_ok_this(market, data, sc, Scopes::TradeMarket);
         }
