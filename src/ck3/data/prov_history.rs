@@ -115,7 +115,7 @@ impl ProvinceHistory {
         Self { key, block }
     }
 
-    /// `holding` is the province's holding type at the time of the block
+    /// `holding` is the province's explicit holding type at the time of the block, if any
     fn validate_common(
         vd: &mut Validator,
         data: &Everything,
@@ -128,10 +128,7 @@ impl ProvinceHistory {
         vd.field_item("religion", Item::Faith);
         // takes priority over faith
         vd.field_item("rite", Item::RiteType);
-        if let Some(token) = vd.field_value("holding")
-            && !token.is("auto")
-            && !token.is("none")
-        {
+        if let Some(token) = explicit_holding(vd.field_value("holding")) {
             data.verify_exists(Item::HoldingType, token);
         }
         // The new part of the 1.21 docs replaces buildings with districts. The old fields are
@@ -143,7 +140,7 @@ impl ProvinceHistory {
 
         vd.field_validated_block("districts", |block, data| {
             // The docs: "requires an explicit holding to be present - auto doesn't work"
-            if holding.is_none_or(|holding| holding.is("auto") || holding.is("none")) {
+            if holding.is_none() {
                 let msg = "districts need an explicit holding";
                 let info = "set `holding` in this or an earlier entry; the docs say `auto` doesn't work";
                 err(ErrorKey::Validation).msg(msg).info(info).loc(block).push();
@@ -223,10 +220,13 @@ impl ProvinceHistory {
         // TODO: verify that all county-capital provinces have a culture and religion
         // This needs province mappings to be loaded too
         let mut vd = Validator::new(&self.block, data);
-        Self::validate_common(&mut vd, data, provid, self.block.get_field_value("holding"));
+        let holding = explicit_holding(self.block.get_field_value("holding"));
+        Self::validate_common(&mut vd, data, provid, holding);
         vd.advice_field("terrain", "removed in 1.20");
         vd.validate_history_blocks(|date, _, block, data| {
-            let holding = self.block.get_field_at_date("holding", date).and_then(BV::get_value);
+            let holding = explicit_holding(
+                self.block.get_field_at_date("holding", date).and_then(BV::get_value),
+            );
             let mut vd = Validator::new(block, data);
             Self::validate_common(&mut vd, data, provid, holding);
         });
@@ -258,11 +258,18 @@ fn validate_district_kind(mut vd: ValueValidator, kinds: &[&str]) {
     vd.item(Item::DistrictType);
     if let Some((_, block)) =
         vd.data().database.get_key_block(Item::DistrictType, vd.value().as_str())
-        && !kinds.contains(&DistrictType::kind(block))
     {
         let kind = DistrictType::kind(block);
-        let msg = format!("{} is a district of type {kind}, which can't be used here", vd.value());
-        let info = format!("expected a district of type {}", kinds.join(", "));
-        err(ErrorKey::Validation).msg(msg).info(info).loc(vd.value()).push();
+        if !kinds.contains(&kind) {
+            let msg =
+                format!("{} is a district of type {kind}, which can't be used here", vd.value());
+            let info = format!("expected a district of type {}", kinds.join(", "));
+            err(ErrorKey::Validation).msg(msg).info(info).loc(vd.value()).push();
+        }
     }
+}
+
+/// The holding type that a `holding` value sets: `auto` and `none` set none
+fn explicit_holding(holding: Option<&Token>) -> Option<&Token> {
+    holding.filter(|holding| !holding.is("auto") && !holding.is("none"))
 }
