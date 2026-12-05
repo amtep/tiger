@@ -82,6 +82,8 @@ impl DbKind for SubjectContract {
             err(ErrorKey::Validation).msg(msg).loc(token).push();
         }
         vd.field_bool("defaults_to_highest_valid_level");
+        vd.field_item("level_increased_message", Item::Message);
+        vd.field_item("level_decreased_message", Item::Message);
         vd.field_trigger("can_be_changed", Tooltipped::Yes, &mut sc);
         vd.field_item("icon", Item::TextIcon);
 
