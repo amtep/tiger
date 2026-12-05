@@ -152,6 +152,7 @@ const BUILTIN_MACROS: &[&str] = &[
     "EVENT_TIMEOUT_EFFECTS",
     "EVENT_TITLE",
     "EXAMPLE",
+    "EXCESS_COUNT",
     "EXPENSE_DESC",
     "EXPIRATION_DATE",
     "EXPIRES",
