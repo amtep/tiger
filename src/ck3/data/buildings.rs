@@ -397,156 +397,125 @@ fn validate_plain_modifier(block: &Block, data: &Everything, kinds: ModifKinds) 
     validate_modifs(block, data, kinds, vd);
 }
 
-fn validate_modifiers(vd: &mut Validator, is_duchy_capital: bool) {
-    let character = ModifKinds::Character;
-    let province = ModifKinds::Province;
-    let county = ModifKinds::County;
-    let market = ModifKinds::TradeMarket;
+/// The modifier blocks that several prefixes share, by the suffix of the field name
+#[derive(Clone, Copy)]
+enum ModifierBlock {
+    Plain,
+    Culture,
+    Rite,
+    Terrain,
+    Dynasty,
+    Situation,
+    Government,
+    PotentialTradeGood,
+}
 
-    vd.multi_field_validated_block("character_modifier", |block, data| {
-        validate_plain_modifier(block, data, character);
-    });
-    vd.multi_field_validated_block("character_culture_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::CultureParameter, character);
-    });
-    vd.multi_field_validated_block("character_rite_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::DoctrineParameter, character);
-    });
-    vd.multi_field_validated_block("character_dynasty_modifier", |block, data| {
-        validate_dynasty_modifier(block, data, character);
-    });
-    vd.multi_field_validated_block("character_situation_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::SituationPhaseParameter, character);
-    });
-    vd.multi_field_validated_block("character_government_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::GovernmentFlag, character);
-    });
-    vd.multi_field_validated_block("character_potential_trade_good_modifier", |block, data| {
-        validate_potential_trade_good_modifier(block, data, character);
-    });
+impl ModifierBlock {
+    fn suffix(self) -> &'static str {
+        match self {
+            Plain => "modifier",
+            Culture => "culture_modifier",
+            Rite => "rite_modifier",
+            Terrain => "terrain_modifier",
+            Dynasty => "dynasty_modifier",
+            Situation => "situation_modifier",
+            Government => "government_modifier",
+            PotentialTradeGood => "potential_trade_good_modifier",
+        }
+    }
+
+    fn validate(self, block: &Block, data: &Everything, kinds: ModifKinds) {
+        match self {
+            Plain => validate_plain_modifier(block, data, kinds),
+            Culture => validate_param_modifier(block, data, Item::CultureParameter, kinds),
+            Rite => validate_param_modifier(block, data, Item::DoctrineParameter, kinds),
+            Terrain => validate_terrain_modifier(block, data, kinds),
+            Dynasty => validate_dynasty_modifier(block, data, kinds),
+            Situation => validate_param_modifier(block, data, Item::SituationPhaseParameter, kinds),
+            Government => validate_param_modifier(block, data, Item::GovernmentFlag, kinds),
+            PotentialTradeGood => validate_potential_trade_good_modifier(block, data, kinds),
+        }
+    }
+}
+
+use ModifierBlock::*;
+
+/// The prefixes of the shared modifier blocks, with their modifier kinds and blocks
+const MODIFIER_BLOCKS: &[(&str, ModifKinds, &[ModifierBlock])] = &[
+    (
+        "character",
+        ModifKinds::Character,
+        &[Plain, Culture, Rite, Dynasty, Situation, Government, PotentialTradeGood],
+    ),
+    (
+        "province",
+        ModifKinds::Province,
+        &[Plain, Culture, Rite, Terrain, Dynasty, Situation, Government, PotentialTradeGood],
+    ),
+    ("county", ModifKinds::County, &[Plain, Culture, Rite, Dynasty, Situation, PotentialTradeGood]),
+    ("duchy_capital_county", ModifKinds::County, &[Plain, Culture, Rite, Dynasty, Situation]),
+    (
+        "market",
+        ModifKinds::TradeMarket,
+        &[Plain, Culture, Rite, Terrain, Dynasty, Situation, Government],
+    ),
+];
+
+fn validate_modifiers(vd: &mut Validator, is_duchy_capital: bool) {
+    for &(prefix, kinds, blocks) in MODIFIER_BLOCKS {
+        for &modifier_block in blocks {
+            let field = format!("{prefix}_{}", modifier_block.suffix());
+            if prefix == "duchy_capital_county" && !is_duchy_capital {
+                vd.ban_field(&field, || "duchy_capital buildings");
+                continue;
+            }
+            // A province-only `trade_good_<good>_production_add` in
+            // `county_potential_trade_good_modifier` shows in the county's production (tested in
+            // 1.21)
+            let kinds = if prefix == "county" && matches!(modifier_block, PotentialTradeGood) {
+                kinds | ModifKinds::Province
+            } else {
+                kinds
+            };
+            vd.multi_field_validated_block(&field, |block, data| {
+                modifier_block.validate(block, data, kinds);
+            });
+        }
+    }
+
     // 1.20 removed it, and the game binary has `character_rite_modifier` and not
     // `character_faith_modifier`
     vd.advice_field(
         "character_faith_modifier",
         "docs say `character_faith_modifier` but it's `character_rite_modifier`",
     );
-
-    vd.multi_field_validated_block("province_modifier", |block, data| {
-        validate_plain_modifier(block, data, province);
-    });
-    vd.multi_field_validated_block("province_culture_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::CultureParameter, province);
-    });
     vd.replaced_field("province_faith_modifier", "province_rite_modifier");
-    vd.multi_field_validated_block("province_rite_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::DoctrineParameter, province);
-    });
-    vd.multi_field_validated_block("province_terrain_modifier", |block, data| {
-        validate_terrain_modifier(block, data, province);
-    });
-    vd.multi_field_validated_block("province_dynasty_modifier", |block, data| {
-        validate_dynasty_modifier(block, data, province);
-    });
-    vd.multi_field_validated_block("province_situation_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::SituationPhaseParameter, province);
-    });
-    vd.multi_field_validated_block("province_government_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::GovernmentFlag, province);
-    });
-    vd.multi_field_validated_block("province_potential_trade_good_modifier", |block, data| {
-        validate_potential_trade_good_modifier(block, data, province);
-    });
-
-    vd.multi_field_validated_block("county_modifier", |block, data| {
-        validate_plain_modifier(block, data, county);
-    });
-    vd.multi_field_validated_block("county_culture_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::CultureParameter, county);
-    });
     vd.replaced_field("county_faith_modifier", "county_rite_modifier");
-    vd.multi_field_validated_block("county_rite_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::DoctrineParameter, county);
-    });
-    vd.multi_field_validated_block("county_dynasty_modifier", |block, data| {
-        validate_dynasty_modifier(block, data, county);
-    });
-    vd.multi_field_validated_block("county_situation_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::SituationPhaseParameter, county);
-    });
-    // A province-only `trade_good_<good>_production_add` here shows in the county's production
-    // (tested in 1.21)
-    vd.multi_field_validated_block("county_potential_trade_good_modifier", |block, data| {
-        validate_potential_trade_good_modifier(block, data, county | province);
-    });
-
     if is_duchy_capital {
-        vd.multi_field_validated_block("duchy_capital_county_modifier", |block, data| {
-            validate_plain_modifier(block, data, county);
-        });
-        vd.multi_field_validated_block("duchy_capital_county_culture_modifier", |block, data| {
-            validate_param_modifier(block, data, Item::CultureParameter, county);
-        });
         vd.replaced_field(
             "duchy_capital_county_faith_modifier",
             "duchy_capital_county_rite_modifier",
         );
-        vd.multi_field_validated_block("duchy_capital_county_rite_modifier", |block, data| {
-            validate_param_modifier(block, data, Item::DoctrineParameter, county);
-        });
-        vd.multi_field_validated_block("duchy_capital_county_dynasty_modifier", |block, data| {
-            validate_dynasty_modifier(block, data, county);
-        });
-        vd.multi_field_validated_block("duchy_capital_county_situation_modifier", |block, data| {
-            validate_param_modifier(block, data, Item::SituationPhaseParameter, county);
-        });
-    } else {
-        vd.ban_field("duchy_capital_county_modifier", || "duchy_capital buildings");
-        vd.ban_field("duchy_capital_county_culture_modifier", || "duchy_capital buildings");
-        vd.ban_field("duchy_capital_county_situation_modifier", || "duchy_capital buildings");
-        vd.ban_field("duchy_capital_county_rite_modifier", || "duchy_capital buildings");
-        vd.ban_field("duchy_capital_county_dynasty_modifier", || "duchy_capital buildings");
     }
-
-    vd.multi_field_validated_block("market_modifier", |block, data| {
-        validate_plain_modifier(block, data, market);
-    });
-    vd.multi_field_validated_block("market_culture_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::CultureParameter, market);
-    });
     // The game binary has `market_rite_modifier` and not `market_faith_modifier`
     vd.advice_field(
         "market_faith_modifier",
         "docs say `market_faith_modifier` but it's `market_rite_modifier`",
     );
-    vd.multi_field_validated_block("market_rite_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::DoctrineParameter, market);
-    });
-    vd.multi_field_validated_block("market_terrain_modifier", |block, data| {
-        validate_terrain_modifier(block, data, market);
-    });
+
     vd.multi_field_validated_block("market_size_modifier", |block, data| {
         let mut vd = Validator::new(block, data);
         vd.req_field("province_size");
         vd.field_integer("province_size");
-        validate_modifs(block, data, market, vd);
+        validate_modifs(block, data, ModifKinds::TradeMarket, vd);
     });
-    vd.multi_field_validated_block("market_dynasty_modifier", |block, data| {
-        validate_dynasty_modifier(block, data, market);
-    });
-    vd.multi_field_validated_block("market_situation_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::SituationPhaseParameter, market);
-    });
-    vd.multi_field_validated_block("market_government_modifier", |block, data| {
-        validate_param_modifier(block, data, Item::GovernmentFlag, market);
-    });
-
     vd.multi_field_validated_block("county_holding_modifier", |block, data| {
         let mut vd = Validator::new(block, data);
         vd.req_field("holding");
         vd.field_item("holding", Item::HoldingType);
-        validate_modifs(block, data, county, vd);
+        validate_modifs(block, data, ModifKinds::County, vd);
     });
     vd.multi_field_validated_block("county_holder_character_modifier", |block, data| {
-        validate_plain_modifier(block, data, character);
+        validate_plain_modifier(block, data, ModifKinds::Character);
     });
 }
