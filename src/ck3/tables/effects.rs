@@ -904,7 +904,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
         ScopeOrItem(Scopes::CultureTradition, Item::CultureTradition),
     ),
     (Scopes::Character, "remove_dead_character_variable", Identifier("variable name")),
-    (Scopes::Character, "remove_decision_cooldown", Item(Item::Decision)),
+    (Scopes::Character, "remove_decision_cooldown", ScopeOrItem(Scopes::Decision, Item::Decision)),
     (Scopes::SituationSubRegion, "remove_dejure_title_from_sub_region", Scope(Scopes::LandedTitle)),
     (Scopes::District, "remove_district", Yes),
     (Scopes::Province, "remove_district_type", Item(Item::DistrictType)),
