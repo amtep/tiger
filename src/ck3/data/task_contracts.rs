@@ -36,8 +36,14 @@ impl DbKind for TaskContractType {
     }
 
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
-        fn sc_weight(key: &Token) -> ScopeContext {
+        fn sc_owner(key: &Token) -> ScopeContext {
             let mut sc = ScopeContext::new(Scopes::Character, key);
+            sc.define_name("employer", Scopes::Character, key);
+            sc
+        }
+
+        fn sc_contract(key: &Token) -> ScopeContext {
+            let mut sc = ScopeContext::new(Scopes::TaskContract, key);
             sc.define_name("employer", Scopes::Character, key);
             sc
         }
@@ -71,22 +77,11 @@ impl DbKind for TaskContractType {
         vd.field_bool("is_criminal");
         vd.field_bool("use_diplomatic_range");
 
-        vd.field_trigger_builder("valid_to_create", Tooltipped::No, |key| {
-            let mut sc = ScopeContext::new(Scopes::Character, key);
-            sc.define_name("employer", Scopes::Character, key);
-            sc
-        });
-        vd.field_trigger_builder("valid_to_accept", Tooltipped::No, |key| {
-            let mut sc = ScopeContext::new(Scopes::Character, key);
-            sc.define_name("employer", Scopes::Character, key);
-            sc
-        });
+        vd.field_trigger_builder("valid_to_create", Tooltipped::No, sc_owner);
+        vd.field_trigger_builder("valid_to_accept", Tooltipped::No, sc_owner);
         vd.field_trigger_rooted("valid_to_continue", Tooltipped::No, Scopes::TaskContract);
-        vd.field_trigger_builder("valid_to_keep", Tooltipped::No, |key| {
-            let mut sc = ScopeContext::new(Scopes::TaskContract, key);
-            sc.define_name("employer", Scopes::Character, key);
-            sc
-        });
+        vd.field_trigger_builder("can_accept_while_traveling", Tooltipped::No, sc_contract);
+        vd.field_trigger_builder("valid_to_keep", Tooltipped::No, sc_contract);
 
         vd.field_effect_builder("on_create", Tooltipped::No, |key| {
             let mut sc = ScopeContext::new(Scopes::Character, key);
@@ -111,6 +106,6 @@ impl DbKind for TaskContractType {
             });
         });
 
-        vd.field_script_value_no_breakdown_builder("weight", sc_weight);
+        vd.field_script_value_no_breakdown_builder("weight", sc_owner);
     }
 }

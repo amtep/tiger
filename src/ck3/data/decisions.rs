@@ -6,7 +6,7 @@ use crate::desc::validate_desc;
 use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, err, fatal, warn};
+use crate::report::{ErrorKey, err, fatal, untidy, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -71,6 +71,27 @@ impl DbKind for Decision {
         vd.field_validated_block("advice", validate_advice);
         vd.field_integer("sort_order");
         vd.field_bool("is_invisible");
+        // The docs show a bool, but vanilla always gives a trigger
+        if block.get_field_value("requires_approve").is_some() {
+            vd.field_bool("requires_approve");
+        } else {
+            vd.field_trigger("requires_approve", Tooltipped::No, &mut sc);
+        }
+        // The docs show an integer, but vanilla gives script values
+        vd.field_script_value("ai_approval", &mut sc);
+        // The docs: `requires_approve` "Assumes a corresponding ai_approval is set", and
+        // `ai_approval` "is ignored if requires_approve evaluates to 'no' or is not set"
+        if let Some(requires) = block.get_key("requires_approve")
+            && !block.field_value_is("requires_approve", "no")
+        {
+            if !block.has_key("ai_approval") {
+                let msg = "`requires_approve` needs `ai_approval`";
+                warn(ErrorKey::FieldMissing).msg(msg).loc(requires).push();
+            }
+        } else if let Some(approval) = block.get_key("ai_approval") {
+            let msg = "`ai_approval` is ignored without `requires_approve`";
+            untidy(ErrorKey::Unneeded).msg(msg).loc(approval).push();
+        }
         vd.field_bool("ai_goal");
         vd.field_integer("ai_check_interval");
         vd.field_validated_key_block("ai_check_interval_by_tier", |key, b, data| {
@@ -93,6 +114,15 @@ impl DbKind for Decision {
             err(ErrorKey::FieldMissing).msg(msg).info(info).loc(key).push();
         }
         vd.field_validated_block_sc("cooldown", &mut sc, validate_duration);
+        vd.field_bool("cooldown_on_execute");
+        // The docs: the cooldown "is added before 'effect' is executed, unless manually set to no
+        // by cooldown_on_execute"
+        if !block.has_key("cooldown")
+            && let Some(on_execute) = block.get_key("cooldown_on_execute")
+        {
+            let msg = "`cooldown_on_execute` has no effect without `cooldown`";
+            untidy(ErrorKey::Unneeded).msg(msg).loc(on_execute).push();
+        }
 
         vd.field_item("confirm_click_sound", Item::Sound);
 

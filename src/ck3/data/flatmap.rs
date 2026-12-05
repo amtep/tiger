@@ -29,6 +29,7 @@ impl DbKind for FlatMapStyle {
         vd.field_item("dlc_feature", Item::DlcFeature);
         vd.field_integer("priority");
         vd.field_bool("default");
+        vd.field_bool("requires_newsletter"); // undocumented
         if let Some(token) = vd.field_value("texture") {
             let pathname = format!("gfx/map/terrain/flat_maps/{token}");
             data.verify_exists_implied(Item::File, &pathname, token);

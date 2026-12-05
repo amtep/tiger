@@ -342,7 +342,7 @@ pub fn validate_property(
                 }
             }
         }
-        GuiValidation::ActionTooltip => {
+        GuiValidation::ActionTooltip | GuiValidation::UncheckedBlock => {
             bv.expect_block();
         }
         GuiValidation::ComplexProperty => {

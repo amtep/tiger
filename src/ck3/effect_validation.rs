@@ -1,4 +1,5 @@
 use crate::block::{BV, Block};
+use crate::ck3::data::districts::DistrictType;
 use crate::ck3::data::legends::LegendChronicle;
 use crate::ck3::tables::misc::{
     BANNED_TITLE_HISTORY_TYPES, LEGEND_QUALITY, OUTBREAK_INTENSITIES, TITLE_HISTORY_TYPES,
@@ -691,25 +692,44 @@ pub fn validate_create_confederation(
     vd.field_validated_sc("name", sc, validate_desc);
     vd.field_target("type", sc, Scopes::ConfederationType);
     vd.field_target("leader", sc, Scopes::DynastyHouse);
+    vd.field_target("leading_title", sc, Scopes::LandedTitle);
     sc.define_name("new_confederation", Scopes::Confederation, key);
 }
 
 pub fn validate_create_dynamic_title(
     key: &Token,
-    _block: &Block,
-    _data: &Everything,
+    block: &Block,
+    data: &Everything,
     sc: &mut ScopeContext,
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
     vd.req_field("tier");
     vd.req_field("name");
-    vd.field_choice("tier", &["duchy", "kingdom", "empire", "hegemony"]);
+    vd.field_choice("tier", &["county", "duchy", "kingdom", "empire", "hegemony"]);
     vd.field_validated_sc("name", sc, validate_desc);
     vd.advice_field("adjective", "changed to adj in 1.13");
     vd.field_validated_sc("adj", sc, validate_desc);
     vd.field_validated_sc("pre", sc, validate_desc);
     vd.field_validated_sc("article", sc, validate_desc);
+    vd.field_item_or_target("type", sc, Item::TitleType, Scopes::TitleType);
+    vd.field_target("holder", sc, Scopes::Character);
+    // The docs: "Landless title types require an intended holder as they use this character on
+    // creation." The game binary: "Missing argument 'holder'. Title type '%s' needs to know who
+    // to pass it to."
+    if !block.has_key("holder")
+        && let Some(itype) = block.get_field_value("type")
+        && let Some((_, type_block)) = data.database.get_key_block(Item::TitleType, itype.as_str())
+        && type_block.get_field_bool("landless").unwrap_or(false)
+    {
+        let msg = format!("title type {itype} is landless, so `holder` is required");
+        err(ErrorKey::FieldMissing).msg(msg).loc(itype).push();
+    }
+    vd.field_bool("suppress_law_messages");
+    if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
+        sc.define_name_token(name.as_str(), Scopes::LandedTitle, name, Temporary::No);
+    }
+    // The docs call this deprecated, but the title is still saved there
     sc.define_name("new_title", Scopes::LandedTitle, key);
 }
 
@@ -728,7 +748,8 @@ pub fn validate_create_nomad_title(
     vd.field_validated_sc("pre", sc, validate_desc);
     vd.field_validated_sc("adj", sc, validate_desc);
     vd.field_target("holder", sc, Scopes::Character);
-    vd.field_item("government", Item::GovernmentType);
+    vd.field_item_or_target("government", sc, Item::GovernmentType, Scopes::GovernmentType);
+    vd.field_bool("suppress_law_messages");
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::LandedTitle, name, Temporary::No);
     }
@@ -790,6 +811,8 @@ pub fn validate_create_title_and_vassal_change(
         sc.define_name_token(name.as_str(), Scopes::TitleAndVassalChange, name, Temporary::No);
     }
     vd.field_bool("add_claim_on_loss");
+    vd.field_bool("suppress_law_messages");
+    vd.field_bool("suppress_title_lost_messages");
 }
 
 pub fn validate_delay_travel_plan(
@@ -1222,7 +1245,7 @@ pub fn validate_spawn_army(
     vd.multi_field_validated_block("men_at_arms", |b, data| {
         let mut vd = Validator::new(b, data);
         vd.req_field("type");
-        vd.field_item("type", Item::MenAtArms);
+        vd.field_item_or_target("type", sc, Item::MenAtArms, Scopes::MenAtArms);
         vd.field_script_value("men", sc);
         vd.field_script_value("stacks", sc);
         vd.field_bool("inheritable");
@@ -1328,8 +1351,8 @@ pub fn validate_start_war(
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
-    vd.field_item("casus_belli", Item::CasusBelli);
-    vd.field_item("cb", Item::CasusBelli);
+    vd.field_item_or_target("casus_belli", sc, Item::CasusBelli, Scopes::CasusBelliType);
+    vd.field_item_or_target("cb", sc, Item::CasusBelli, Scopes::CasusBelliType);
     vd.field_target("target", sc, Scopes::Character);
     vd.field_target_ok_this("claimant", sc, Scopes::Character);
     for token in vd.multi_field_value("target_title") {
@@ -1950,7 +1973,8 @@ pub fn validate_create_adventurer_title(
     vd.field_validated_sc("article", sc, validate_desc);
     vd.field_validated_sc("pre", sc, validate_desc);
     vd.field_validated_sc("adj", sc, validate_desc);
-    vd.field_item("government", Item::GovernmentType);
+    vd.field_item_or_target("government", sc, Item::GovernmentType, Scopes::GovernmentType);
+    vd.field_bool("suppress_law_messages");
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::LandedTitle, name, Temporary::No);
     }
@@ -1976,7 +2000,11 @@ pub fn validate_start_best_war(
         sc
     }
 
-    vd.field_list_items("cb", Item::CasusBelli);
+    vd.field_validated_list("cb", |token, data| {
+        if !data.item_exists(Item::CasusBelli, token.as_str()) {
+            validate_target(token, data, sc, Scopes::CasusBelliType);
+        }
+    });
     vd.field_bool("recalculate_cb_targets");
     vd.field_validated_block_sc("multi_target", sc, |block, data, sc| {
         let mut vd = Validator::new(block, data);
@@ -1995,18 +2023,28 @@ pub fn validate_start_best_war(
 
 pub fn validate_create_maa_regiment(
     _key: &Token,
-    _block: &Block,
-    _data: &Everything,
+    bv: &BV,
+    data: &Everything,
     sc: &mut ScopeContext,
-    mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
-    vd.req_field_one_of(&["type", "type_of"]);
-    vd.field_item("type", Item::MenAtArms);
-    vd.field_target("type_of", sc, Scopes::Regiment);
-    vd.field_bool("check_can_recruit");
-    vd.field_target("title", sc, Scopes::LandedTitle);
-    vd.field_integer("size");
+    match bv {
+        // The docs show `create_maa_regiment = light_footmen`
+        BV::Value(token) => {
+            if !data.item_exists(Item::MenAtArms, token.as_str()) {
+                validate_target(token, data, sc, Scopes::MenAtArms);
+            }
+        }
+        BV::Block(block) => {
+            let mut vd = Validator::new(block, data);
+            vd.req_field_one_of(&["type", "type_of"]);
+            vd.field_item_or_target("type", sc, Item::MenAtArms, Scopes::MenAtArms);
+            vd.field_target("type_of", sc, Scopes::Regiment);
+            vd.field_bool("check_can_recruit");
+            vd.field_target("title", sc, Scopes::LandedTitle);
+            vd.field_integer("size");
+        }
+    }
 }
 
 pub fn validate_create_task_contract(
@@ -2054,7 +2092,9 @@ pub fn validate_give_noble_family_title(
     vd.field_validated_sc("name", sc, validate_desc);
     vd.field_choice("tier", &["county", "duchy"]);
     vd.field_validated_sc("article", sc, validate_desc);
-    vd.field_item("government", Item::GovernmentType);
+    vd.field_item_or_target("government", sc, Item::GovernmentType, Scopes::GovernmentType);
+    vd.field_bool("suppress_law_messages");
+    vd.field_target("liege", sc, Scopes::Character);
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::LandedTitle, name, Temporary::No);
     }
@@ -2593,6 +2633,7 @@ pub fn validate_add_saint(
     vd.req_field("character");
     vd.field_target("character", sc, Scopes::Character);
     vd.field_target("burial_province", sc, Scopes::Province);
+    vd.field_script_value("charges", sc);
     vd.advice_field("target", "docs say `target` but it's `character`");
 }
 
@@ -2682,7 +2723,8 @@ pub fn validate_create_domicile_title(
     vd.req_field("holder");
     vd.field_target("holder", sc, Scopes::Character);
     vd.req_field("government");
-    vd.field_item("government", Item::GovernmentType);
+    vd.field_item_or_target("government", sc, Item::GovernmentType, Scopes::GovernmentType);
+    vd.field_bool("suppress_law_messages");
     if let Some(token) = block.get_field_value("government")
         && let Some((_, government)) =
             data.database.get_key_block(Item::GovernmentType, token.as_str())
@@ -2855,4 +2897,302 @@ pub fn validate_set_tenet_status(
     vd.field_target("tenet", sc, Scopes::Tenet);
     vd.req_field("status");
     vd.field_choice("status", &["unknown", "known", "prohibited", "permitted", "core"]);
+}
+
+pub fn validate_add_competitiveness_modifier_for_character(
+    key: &Token,
+    block: &Block,
+    data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("character");
+    vd.field_target("character", sc, Scopes::Character);
+    vd.req_field("modifier");
+    if let Some(token) = vd.field_value("modifier") {
+        data.verify_exists(Item::Modifier, token);
+        data.database.validate_call(Item::Modifier, token, block, data, sc);
+        data.database.validate_property_use(Item::Modifier, token, data, key, key.as_str());
+    }
+    vd.field_validated_sc("desc", sc, validate_desc);
+    // undocumented, but the game accepts it as in `add_character_modifier` (tested in 1.21)
+    vd.field_validated_sc("duration_desc", sc, validate_desc);
+    validate_optional_duration(&mut vd, sc);
+}
+
+/// Used by `remove_competitiveness_modifier_for_character` and its `remove_all_` version
+pub fn validate_remove_competitiveness_modifier(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("character");
+    vd.field_target("character", sc, Scopes::Character);
+    vd.req_field("modifier");
+    vd.field_item("modifier", Item::Modifier);
+}
+
+pub fn validate_add_trade_good_price_modifier(
+    key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    if key.is("add_price_modifier_for_character") {
+        vd.req_field("character");
+        vd.field_target("character", sc, Scopes::Character);
+    }
+    vd.req_field("type");
+    vd.field_choice("type", &["buy_add", "buy_mult", "sell_add", "sell_mult"]);
+    vd.req_field("trade_good_type");
+    vd.field_target("trade_good_type", sc, Scopes::TradeGoodType);
+    vd.req_field("value");
+    vd.field_script_value("value", sc);
+    // TODO: verify how long the modifier lasts without a duration; the game accepts it, and the
+    // docs and vanilla always give one
+    validate_optional_duration(&mut vd, sc);
+}
+
+pub fn validate_add_to_variable_map(
+    key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("name");
+    vd.field_identifier("name", "map name");
+    vd.req_field("key");
+    vd.field_target_ok_this("key", sc, Scopes::all_but_none());
+    if key.as_str().starts_with("add_") {
+        vd.req_field("value");
+        vd.field_target_ok_this("value", sc, Scopes::all_but_none());
+        validate_optional_duration(&mut vd, sc);
+    }
+}
+
+pub fn validate_add_toll_exception(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("target");
+    vd.field_target("target", sc, Scopes::Character);
+    vd.req_field("toll_level");
+    vd.field_target("toll_level", sc, Scopes::TollLevel);
+    validate_optional_duration(&mut vd, sc);
+}
+
+pub fn validate_add_trade_post_district(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("district");
+    // The docs: "Adds a trade post in scoped province of type `district`". Unlike the other
+    // district effects, the docs give no targets.
+    vd.field_validated_value("district", |_, vd| validate_district_of_type(vd, None, "trade_post"));
+    vd.req_field("owner");
+    vd.field_target("owner", sc, Scopes::Character);
+}
+
+pub fn validate_assign_trader(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("character");
+    vd.field_target("character", sc, Scopes::Character);
+    vd.req_field("task");
+    vd.field_item("task", Item::TradeTask);
+}
+
+/// `build_random_district_building` and the other effects that take a `district`
+pub fn validate_district_building_effect(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("district");
+    // The docs say it takes a saved scope, a variable or a district type key. Vanilla passes
+    // district scopes too (`holding_district` saved as a scope, in `00_city_buildings.txt`).
+    let outscopes = Scopes::DistrictType | Scopes::District;
+    vd.field_item_or_target("district", sc, Item::DistrictType, outscopes);
+}
+
+/// `add_great_district` and the other effects that the docs say take a great district
+pub fn validate_great_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "great_district");
+}
+
+/// `add_entrepot_district` and `add_entrepot_district_slot`, which the docs say take an entrepot
+/// district
+pub fn validate_entrepot_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "entrepot");
+}
+
+/// `add_special_district` and `add_special_district_slot`, which the docs say add a special
+/// district
+pub fn validate_special_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "special");
+}
+
+/// `add_duchy_capital_district` and `set_duchy_capital_district`, which the docs say add a duchy
+/// capital district
+pub fn validate_duchy_capital_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "duchy_capital");
+}
+
+/// Without `sc`, only district type keys are accepted
+fn validate_district_of_type(mut vd: ValueValidator, sc: Option<&mut ScopeContext>, kind: &str) {
+    if let Some(sc) = sc {
+        vd.item_or_target(sc, Item::DistrictType, Scopes::DistrictType);
+    } else {
+        vd.item(Item::DistrictType);
+    }
+    if let Some((district, block)) =
+        vd.data().database.get_key_block(Item::DistrictType, vd.value().as_str())
+    {
+        let actual = DistrictType::kind(block);
+        if actual != kind {
+            let msg = format!("{} is a district of type {actual}, not {kind}", vd.value());
+            let defined = block.get_key("type").unwrap_or(district);
+            err(ErrorKey::Validation)
+                .msg(msg)
+                .loc(vd.value())
+                .loc_msg(defined, "defined here")
+                .push();
+        }
+    }
+}
+
+pub fn validate_create_commission_trade_route(
+    _key: &Token,
+    block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("commissioner");
+    vd.field_target("commissioner", sc, Scopes::Character);
+    vd.req_field("primary_good");
+    // The docs show a key (`primary_good = wine`), but the game takes only a target (tested in 1.21)
+    vd.field_target("primary_good", sc, Scopes::TradeGoodType);
+    vd.req_field("destination");
+    vd.field_target("destination", sc, Scopes::TradeMarket);
+    // Without a duration, the route ends at once (tested in 1.21)
+    validate_mandatory_duration(block, &mut vd, sc);
+    if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
+        sc.define_name_token(name.as_str(), Scopes::TradeRoute, name, Temporary::No);
+    }
+}
+
+pub fn validate_create_trade_monopoly(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.field_choice("type", &["normal", "exploitative"]);
+    vd.field_bool("is_complete");
+    vd.req_field_one_of(&["owning_character", "owning_confederation", "owning_title"]);
+    vd.field_target_ok_this("owning_character", sc, Scopes::Character);
+    vd.field_target_ok_this("owning_confederation", sc, Scopes::Confederation);
+    vd.field_target_ok_this("owning_title", sc, Scopes::LandedTitle);
+    vd.req_field("trade_market");
+    vd.field_target_ok_this("trade_market", sc, Scopes::TradeMarket);
+    vd.field_target_ok_this("trade_good_category", sc, Scopes::TradeGoodCategory);
+}
+
+pub fn validate_destroy_trade_route(
+    _key: &Token,
+    bv: &BV,
+    data: &Everything,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    match bv {
+        BV::Value(token) => {
+            if !token.is("yes") {
+                let msg = "expected just `yes`, or a block with `destroyer`";
+                warn(ErrorKey::Validation).msg(msg).loc(token).push();
+            }
+        }
+        BV::Block(block) => {
+            let mut vd = Validator::new(block, data);
+            vd.field_target("destroyer", sc, Scopes::Character);
+        }
+    }
+}
+
+pub fn validate_set_confederation_aspiration(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    _sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("type");
+    vd.field_item("type", Item::ConfederationAspiration);
+}
+
+pub fn validate_set_road_tier(
+    _key: &Token,
+    bv: &BV,
+    data: &Everything,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_script_value(bv, data, sc);
+    // The road modifier docs: "Road tiers are always 0 to 5."
+    if let Some(token) = bv.get_value()
+        && let Some(tier) = token.get_number()
+        && !(0.0..=5.0).contains(&tier)
+    {
+        let msg = "road tiers are 0 to 5";
+        err(ErrorKey::Range).msg(msg).loc(token).push();
+    }
 }

@@ -1,5 +1,6 @@
 use crate::block::Block;
 use crate::ck3::modif::ModifKinds;
+use crate::ck3::validate::validate_aptitude_breakpoints;
 use crate::context::ScopeContext;
 use crate::db::{Db, DbKind};
 use crate::desc::validate_desc;
@@ -7,7 +8,6 @@ use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
 use crate::modif::validate_modifs;
-use crate::report::{ErrorKey, err};
 use crate::scopes::Scopes;
 use crate::script_value::validate_script_value_no_breakdown;
 use crate::token::Token;
@@ -49,19 +49,7 @@ impl DbKind for TaxSlotType {
             sc
         });
 
-        vd.field_validated_block("aptitude_level_breakpoints", |block, data| {
-            let mut vd = Validator::new(block, data);
-            let mut prev = None;
-            for token in vd.values() {
-                if let Some(value) = token.expect_number() {
-                    if prev.is_some_and(|prev| value <= prev) {
-                        let msg = "each breakpoint must be higher than the previous one";
-                        err(ErrorKey::Validation).msg(msg).loc(token).push();
-                    }
-                    prev = Some(value);
-                }
-            }
-        });
+        vd.field_validated_block("aptitude_level_breakpoints", validate_aptitude_breakpoints);
         vd.field_script_value_rooted("tax_collector_aptitude", Scopes::Character);
 
         for field in &["on_tax_collector_hired", "on_tax_collector_fired"] {

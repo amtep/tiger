@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use crate::block::{BV, Block};
 use crate::ck3::tables::misc::{TARGET_FILTERS, old_target_filter};
 use crate::ck3::validate::{
@@ -9,10 +11,11 @@ use crate::desc::validate_desc;
 use crate::effect::validate_effect;
 use crate::everything::Everything;
 use crate::game::GameFlags;
+use crate::helpers::TigerHashMap;
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, warn};
+use crate::report::{ErrorKey, err, untidy, warn};
 use crate::scopes::Scopes;
-use crate::token::Token;
+use crate::token::{Loc, Token};
 use crate::tooltipped::Tooltipped;
 use crate::trigger::{validate_target, validate_trigger};
 use crate::validate::{validate_ai_chance, validate_duration, validate_modifiers_with_base};
@@ -28,6 +31,21 @@ inventory::submit! {
 impl CharacterInteraction {
     pub fn add(db: &mut Db, key: Token, block: Block) {
         db.add(Item::CharacterInteraction, key, block, Box::new(Self {}));
+    }
+
+    pub fn validate_all(db: &Db, _data: &Everything) {
+        // The game binary: "merchant_sponsor_construction_interaction is not defined"
+        const REQUIRED: &str = "merchant_sponsor_construction_interaction";
+        // Point at the mod's first interaction if it has one, so that the report shows
+        if !db.exists(Item::CharacterInteraction, REQUIRED)
+            && let Some(first) = db
+                .iter_keys(Item::CharacterInteraction)
+                .min_by_key(|key| (Reverse(key.loc.kind), key.loc))
+        {
+            let msg = format!("{REQUIRED} is missing");
+            let info = "the game refers to it by name";
+            err(ErrorKey::MissingItem).msg(msg).info(info).loc(first).push();
+        }
     }
 }
 
@@ -45,6 +63,14 @@ impl DbKind for CharacterInteraction {
         sc.define_name("secondary_recipient", Scopes::Character, key);
         sc.define_name("intermediary", Scopes::Character, key);
         sc.define_name("puppet_or_actor", Scopes::Character, key); // undocumented
+        // undocumented, except that `ai_set_target` "can also set scope:trade_market" for trade
+        // market interactions. Vanilla's comments: "A special window picks the market and stores it
+        // in trade_market". Vanilla combines it with trade good target types.
+        if let Some(interface) = block.get_field_value("interface")
+            && interface.is("trade_market")
+        {
+            sc.define_name("trade_market", Scopes::TradeMarket, interface);
+        }
         // TODO: figure out if there's a better way than exhaustively matching on "interface" and "special_interaction"
         if let Some(target_type) = block.get_field_value("target_type") {
             if target_type.is("artifact") {
@@ -54,6 +80,14 @@ impl DbKind for CharacterInteraction {
                 sc.define_name("landed_title", Scopes::LandedTitle, target_type);
             } else if target_type.is("court_position_type") {
                 sc.define_name("target", Scopes::CourtPositionType, target_type);
+            } else if target_type.is("trade_market") {
+                sc.define_name("target", Scopes::TradeMarket, target_type);
+            } else if target_type.is("trade_good_type") {
+                sc.define_name("target", Scopes::TradeGoodType, target_type);
+            } else if target_type.is("trade_good_category") {
+                sc.define_name("target", Scopes::TradeGoodCategory, target_type);
+            } else if target_type.is("district") {
+                sc.define_name("target", Scopes::District, target_type);
             }
         } else if let Some(interface) = block.get_field_value("interface") {
             if interface.is("interfere_in_war") || interface.is("call_ally") {
@@ -80,6 +114,23 @@ impl DbKind for CharacterInteraction {
             {
                 sc.define_name("scheme", Scopes::Scheme, special);
             }
+        }
+        // undocumented. Vanilla's request monopoly interactions say "Code handles type toggles",
+        // and the effect that creates the monopoly says "scopes come from the request monopoly
+        // interactions". TODO: verify the category, which complete monopolies don't use
+        if let Some(special) = block.get_field_value("special_interaction")
+            && special.is("request_monopoly")
+        {
+            sc.define_name("trade_good_category_type", Scopes::TradeGoodCategory, special);
+            sc.define_name("is_complete_monopoly", Scopes::Bool, special);
+            sc.define_name("is_exploitative_monopoly", Scopes::Bool, special);
+        }
+        // undocumented. Vanilla says the code refers to this interaction by name (the binary has
+        // it), and lists the scopes it gets
+        if key.is("merchant_sponsor_construction_interaction") {
+            sc.define_name("barony", Scopes::LandedTitle, key);
+            sc.define_name("building_type", Scopes::BuildingType, key);
+            sc.define_name("gold_cost", Scopes::Value, key);
         }
         for block in block.get_field_blocks("send_option") {
             if let Some(token) = block.get_field_value("flag") {
@@ -275,15 +326,53 @@ impl DbKind for CharacterInteraction {
         vd.field_integer("ai_frequency"); // months
         vd.field_validated_key_block("ai_frequency_by_tier", |key, b, data| {
             let mut vd = Validator::new(b, data);
-            for tier in &["barony", "county", "duchy", "kingdom", "empire", "hegemony"] {
-                vd.req_field(tier);
-                vd.field_integer(tier);
-            }
+            validate_frequency_tiers(&mut vd);
             if block.has_key("ai_frequency") {
                 let msg = "must not have both `ai_frequency` and `ai_frequency_by_tier`";
                 warn(ErrorKey::Validation).msg(msg).loc(key).push();
             }
         });
+        // The governments, with their override
+        let mut override_governments: TigerHashMap<String, (Token, Loc)> = TigerHashMap::default();
+        vd.multi_field_validated_key_block(
+            "ai_frequency_by_tier_government_override",
+            |key, b, data| {
+                let mut vd = Validator::new(b, data);
+                vd.req_field("government");
+                for token in vd.multi_field_value("government") {
+                    data.verify_exists(Item::GovernmentType, token);
+                    if let Some((other, other_override)) = override_governments.get(token.as_str())
+                    {
+                        if *other_override == key.loc {
+                            let msg = format!("government {token} is listed twice");
+                            untidy(ErrorKey::DuplicateItem)
+                                .msg(msg)
+                                .loc(token)
+                                .loc_msg(other, "first one")
+                                .push();
+                        } else {
+                            let msg = format!("government {token} is in more than one override");
+                            err(ErrorKey::Conflict)
+                                .msg(msg)
+                                .loc(token)
+                                .loc_msg(other, "first one")
+                                .push();
+                        }
+                    } else {
+                        override_governments.insert(token.to_string(), (token.clone(), key.loc));
+                    }
+                }
+                validate_frequency_tiers(&mut vd);
+            },
+        );
+        if let Some(key) =
+            block.get_keys("ai_frequency_by_tier_government_override").first().copied()
+            && !block.has_key("ai_frequency")
+            && !block.has_key("ai_frequency_by_tier")
+        {
+            let msg = "needs `ai_frequency` or `ai_frequency_by_tier` for the other governments";
+            err(ErrorKey::FieldMissing).msg(msg).loc(key).push();
+        }
 
         // This is in character scope with no other named scopes builtin
         vd.field_trigger_rooted("ai_potential", Tooltipped::Yes, Scopes::Character);
@@ -291,6 +380,7 @@ impl DbKind for CharacterInteraction {
             if block.get_field_integer("ai_frequency").unwrap_or(0) == 0
                 && !key.is("revoke_title_interaction")
                 && !block.has_key("ai_frequency_by_tier")
+                && !block.has_key("ai_frequency_by_tier_government_override")
             {
                 let msg = "`ai_potential` will not be used if `ai_frequency` is 0";
                 warn(ErrorKey::Unneeded).msg(msg).loc(token).push();
@@ -351,7 +441,17 @@ impl DbKind for CharacterInteraction {
 
         vd.field_choice(
             "target_type",
-            &["artifact", "title", "men_at_arms", "court_position_type"],
+            &[
+                "artifact",
+                "title",
+                "men_at_arms",
+                "court_position_type",
+                "trade_market",
+                "trade_good_type",
+                "trade_good_category",
+                // undocumented, but vanilla uses it with `target_filter = trade_post`
+                "district",
+            ],
         );
         vd.field_choice(
             "target_source",
@@ -391,6 +491,13 @@ impl DbKind for CharacterInteraction {
         vd.field_trigger("can_be_picked_title", Tooltipped::Yes, &mut sc.clone());
         vd.field_trigger("can_be_picked_artifact", Tooltipped::Yes, &mut sc.clone());
         vd.field_trigger("can_be_picked_regiment", Tooltipped::Yes, &mut sc.clone());
+        vd.field_trigger("can_be_picked_trade_market", Tooltipped::Yes, &mut sc.clone());
+        vd.field_trigger("can_be_picked_trade_good_type", Tooltipped::Yes, &mut sc.clone());
+        vd.field_trigger(
+            "can_be_picked_trade_good_category_type",
+            Tooltipped::Yes,
+            &mut sc.clone(),
+        );
 
         if let Some(key) = block.get_key("needs_confirmation") {
             let msg = "`needs_confirmation` is deprecated";
@@ -432,5 +539,13 @@ fn validate_icon(bv: &BV, data: &Everything, sc: &mut ScopeContext) {
             vd.field_trigger("trigger", Tooltipped::No, sc);
             vd.field_icon("reference", "NGameIcons|CHARACTER_INTERACTION_ICON_PATH", ".dds");
         }
+    }
+}
+
+/// The AI frequency for each tier, in months
+fn validate_frequency_tiers(vd: &mut Validator) {
+    for tier in &["barony", "county", "duchy", "kingdom", "empire", "hegemony"] {
+        vd.req_field(tier);
+        vd.field_integer(tier);
     }
 }
