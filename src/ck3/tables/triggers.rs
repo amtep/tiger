@@ -215,11 +215,17 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::BuildingType, "building_type_has_flag", Item(Item::BuildingFlag)),
     (Scopes::None, "calc_true_if", Control),
     (Scopes::Character, "can_accept_task_contract", Scope(Scopes::TaskContract)),
-    // TODO: the can_add_hook documentation says it can also take days/months/year but there are no examples in vanilla and it's not clear what it would mean.
+    // The docs give an optional `days/months/year` duration; vanilla uses `years`
     (
         Scopes::Character,
         "can_add_hook",
-        Block(&[("target", Scope(Scopes::Character)), ("type", Item(Item::Hook))]),
+        Block(&[
+            ("target", Scope(Scopes::Character)),
+            ("type", Item(Item::Hook)),
+            ("?days", SetValue),
+            ("?months", SetValue),
+            ("?years", SetValue),
+        ]),
     ),
     (Scopes::Character, "can_afford_enact_treasury_budget_costs", Boolean),
     (Scopes::Character, "can_appoint_for_title", Scope(Scopes::LandedTitle)),
