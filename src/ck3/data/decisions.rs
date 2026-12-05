@@ -77,6 +77,7 @@ impl DbKind for Decision {
         } else {
             vd.field_trigger("requires_approve", Tooltipped::No, &mut sc);
         }
+        // The docs show an integer, but vanilla gives script values
         vd.field_script_value("ai_approval", &mut sc);
         // The docs: `requires_approve` "Assumes a corresponding ai_approval is set", and
         // `ai_approval` "is ignored if requires_approve evaluates to 'no' or is not set"
