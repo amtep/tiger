@@ -113,6 +113,15 @@ impl DbKind for Decision {
             err(ErrorKey::FieldMissing).msg(msg).info(info).loc(key).push();
         }
         vd.field_validated_block_sc("cooldown", &mut sc, validate_duration);
+        vd.field_bool("cooldown_on_execute");
+        // The docs: the cooldown "is added before 'effect' is executed, unless manually set to no
+        // by cooldown_on_execute"
+        if !block.has_key("cooldown")
+            && let Some(on_execute) = block.get_key("cooldown_on_execute")
+        {
+            let msg = "`cooldown_on_execute` has no effect without `cooldown`";
+            untidy(ErrorKey::Unneeded).msg(msg).loc(on_execute).push();
+        }
 
         vd.field_item("confirm_click_sound", Item::Sound);
 
