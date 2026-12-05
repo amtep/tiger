@@ -52,7 +52,7 @@ static SCOPE_EFFECT_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Effect)>> 
         hash
     });
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.1
 // See `effects.log` from the game data dumps
 const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::TravelPlan, "abort_travel_plan", Boolean),
@@ -109,6 +109,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
         ScopeOrItem(Scopes::CultureTradition, Item::CultureTradition),
     ),
     (Scopes::Character, "add_dead_character_flag", Vb(validate_add_dead_character_flag)),
+    (Scopes::Character, "add_decision_cooldown", ScopeOrItem(Scopes::Decision, Item::Decision)),
     (Scopes::War, "add_defender", Scope(Scopes::Character)),
     (Scopes::SituationSubRegion, "add_dejure_title_to_sub_region", Scope(Scopes::LandedTitle)),
     (Scopes::TravelPlan, "add_destination_progress", Timespan),
@@ -116,6 +117,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::Faith, "add_doctrine", ScopeOrItem(Scopes::Doctrine, Item::Doctrine)),
     (Scopes::Domicile, "add_domicile_building", Item(Item::DomicileBuilding)),
     (Scopes::Character, "add_dread", ScriptValue),
+    (Scopes::Province, "add_duchy_capital_district", Vv(validate_duchy_capital_district)),
     (Scopes::Artifact, "add_durability", ScriptValue),
     (Scopes::Dynasty, "add_dynasty_modifier", Vbv(validate_add_modifier)),
     (Scopes::Dynasty, "add_dynasty_perk", Item(Item::DynastyPerk)),
@@ -598,6 +600,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::TradeRoute, "destroy_trade_route", Vbv(validate_destroy_trade_route)),
     (Scopes::Character, "detach_rite_to_new_faith", Vb(validate_detach_rite_to_new_faith)),
     (Scopes::Secret, "disable_exposure_by", Scope(Scopes::Character)),
+    (Scopes::None, "disable_rite_divergence", Yes),
     (Scopes::None, "disable_succession_calculation", Yes),
     (Scopes::Confederation, "disband_confederation", Yes),
     (Scopes::GreatHolyWar, "divide_war_chest", Vb(validate_divide_war_chest)),
@@ -621,6 +624,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::None, "else", Control),
     (Scopes::None, "else_if", Control),
     (Scopes::None, "enable_and_run_succession_calculation", Yes),
+    (Scopes::None, "enable_rite_divergence", Yes),
     (Scopes::Character, "enact_treasury_budgets", Yes),
     (Scopes::Character, "enact_treasury_budgets_init", Yes),
     (Scopes::Character, "enact_treasury_budgets_no_costs", Yes),
@@ -1171,6 +1175,8 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::Domicile, "set_domicile_faith", Scope(Scopes::Faith)),
     (Scopes::Domicile, "set_domicile_owner", Removed("1.16", "")),
     (Scopes::Domicile, "set_domicile_rite", Scope(Scopes::Rite)),
+    // TODO: verify that it takes only duchy capital districts; `set_great_district` takes any
+    (Scopes::Province, "set_duchy_capital_district", Vv(validate_duchy_capital_district)),
     (Scopes::Dynasty, "set_dynasty_name", Desc),
     (Scopes::Character, "set_employer", Scope(Scopes::Character)),
     (Scopes::Epidemic, "set_epidemic_outbreak_intensity", Choice(OUTBREAK_INTENSITIES)),
@@ -1265,6 +1271,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::Rite, "set_rite_name", Vb(validate_set_faith_or_rite_name)),
     (Scopes::Road, "set_road_tier", Vbv(validate_set_road_tier)),
     (Scopes::Character, "set_ruler_objective_decision", Item(Item::Decision)),
+    (Scopes::Character, "set_saint_charges", NonNegativeValue),
     (Scopes::Character, "set_same_ethnicity_as", Scope(Scopes::Character)),
     (Scopes::Secret, "set_secret_owner", Scope(Scopes::Character)),
     (Scopes::Character, "set_sexuality", Item(Item::Sexuality)),

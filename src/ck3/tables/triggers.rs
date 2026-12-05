@@ -14,7 +14,7 @@ use crate::trigger::Trigger;
 
 use Trigger::*;
 
-/// LAST UPDATED CK3 VERSION 1.21.0
+/// LAST UPDATED CK3 VERSION 1.21.1
 pub fn scope_trigger(name: &Token, data: &Everything) -> Option<(Scopes, Trigger)> {
     let name_lc = name.as_str().to_ascii_lowercase();
 
@@ -77,7 +77,7 @@ static TRIGGER_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Trigger)>> = La
     hash
 });
 
-/// LAST UPDATED CK3 VERSION 1.21.0
+/// LAST UPDATED CK3 VERSION 1.21.1
 /// See `triggers.log` from the game data dumps
 /// special:
 ///    `<legacy>_track_perks`
@@ -949,6 +949,8 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         "has_dread_level_towards",
         Block(&[("target", Scope(Scopes::Character)), ("level", CompareValue)]),
     ),
+    (Scopes::Province, "has_duchy_capital_district", Boolean),
+    (Scopes::Province, "has_duchy_capital_district_slot", Boolean),
     (Scopes::Artifact, "has_durability_decay", Boolean),
     (Scopes::Character, "has_dynasty", Boolean),
     (Scopes::Dynasty, "has_dynasty_modifier", Item(Item::Modifier)),
@@ -1271,6 +1273,8 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Character, "has_relation_to", Scope(Scopes::Character)),
     (Scopes::Character, "has_religion", Scope(Scopes::Religion)),
     (Scopes::HoldingType, "has_required_heir_governments", Boolean),
+    (Scopes::Province, "has_resource_district", Boolean),
+    (Scopes::Province, "has_resource_district_slot", Boolean),
     (Scopes::LandedTitle, "has_revokable_lease", Boolean),
     (Scopes::Character, "has_revoke_title_reason", Scope(Scopes::Character)),
     (Scopes::None, "has_reward_item", Item(Item::RewardItem)),
@@ -1382,6 +1386,8 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
             ("*years", CompareValue),
         ]),
     ),
+    (Scopes::Province, "has_trade_post_district", Boolean),
+    (Scopes::Province, "has_trade_post_district_slot", Boolean),
     (Scopes::TradeRoute, "has_trade_route_modifier", Item(Item::Modifier)),
     (
         Scopes::TradeRoute,
@@ -1854,6 +1860,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Army, "is_raid_army", Boolean),
     (Scopes::Province, "is_raided", Boolean),
     (Scopes::Regiment, "is_raised", Boolean),
+    (Scopes::Character, "is_realm_treasury_budget_controller", Boolean),
     (Scopes::Regiment, "is_regular_maa_regiment", Boolean),
     (Scopes::Activity, "is_required_special_guest", Scope(Scopes::Character)),
     (Scopes::Character, "is_rightful_liege_of", Scope(Scopes::Character)),
@@ -1940,6 +1947,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Character, "is_travel_leader", Boolean),
     (Scopes::TravelPlan, "is_travel_with_domicile", Boolean),
     (Scopes::Character, "is_travelling", Boolean),
+    (Scopes::Character, "is_treasury_budget_controller", Boolean),
     (Scopes::Character, "is_tributary", Boolean),
     (Scopes::Character, "is_tributary_of", Scope(Scopes::Character)),
     (Scopes::Character, "is_tributary_of_suzerain_or_above", Scope(Scopes::Character)),
@@ -3026,7 +3034,7 @@ static TRIGGER_COMPLEX_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Argumen
         hash
     });
 
-/// LAST UPDATED CK3 VERSION 1.21.0
+/// LAST UPDATED CK3 VERSION 1.21.1
 /// See `triggers.log` from the game data dumps
 /// `(inscopes, trigger name, argtype, outscopes)`
 /// Currently only works with single argument triggers

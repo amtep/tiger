@@ -812,6 +812,7 @@ pub fn validate_create_title_and_vassal_change(
     }
     vd.field_bool("add_claim_on_loss");
     vd.field_bool("suppress_law_messages");
+    vd.field_bool("suppress_title_lost_messages");
 }
 
 pub fn validate_delay_travel_plan(
@@ -2632,6 +2633,7 @@ pub fn validate_add_saint(
     vd.req_field("character");
     vd.field_target("character", sc, Scopes::Character);
     vd.field_target("burial_province", sc, Scopes::Province);
+    vd.field_script_value("charges", sc);
     vd.advice_field("target", "docs say `target` but it's `character`");
 }
 
@@ -3067,6 +3069,17 @@ pub fn validate_special_district(
     _tooltipped: Tooltipped,
 ) {
     validate_district_of_type(vd, Some(sc), "special");
+}
+
+/// `add_duchy_capital_district` and `set_duchy_capital_district`, which the docs say add a duchy
+/// capital district
+pub fn validate_duchy_capital_district(
+    _key: &Token,
+    vd: ValueValidator,
+    sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    validate_district_of_type(vd, Some(sc), "duchy_capital");
 }
 
 /// Without `sc`, only district type keys are accepted
