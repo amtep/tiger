@@ -274,9 +274,9 @@ impl DbKind for CountyPotentialTradeGoods {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        // TODO: the docs say every trade good type should have an entry here, but vanilla leaves
-        // out the goods that only buildings produce, through their production modifiers. Check that
-        // each trade good type has an entry or such a modifier.
+        // The docs say "All trade good types in the game should be assigned potential counties
+        // here", but vanilla leaves out the goods that only buildings produce. So this means the
+        // goods that counties can have, and a good without an entry is no mistake.
         data.verify_exists(Item::TradeGoodType, key);
 
         vd.field_validated_block("counties", |block, data| {
