@@ -31,8 +31,16 @@ impl DbKind for SplineType {
         vd.field_integer("default_style");
         vd.field_validated_block("color", validate_color);
         // Vanilla's comment: "Specifed with id numbers"
-        vd.field_validated_list("merge_with_types", |token, _| {
-            token.expect_integer();
+        vd.field_validated_list("merge_with_types", |token, data| {
+            if let Some(id) = token.expect_integer()
+                && !data
+                    .database
+                    .iter_key_block(Item::SplineType)
+                    .any(|(_, block)| block.get_field_integer("id") == Some(id))
+            {
+                let msg = format!("no spline type has id {id}");
+                err(ErrorKey::MissingItem).msg(msg).loc(token).push();
+            }
         });
         vd.field_integer("anchor_sparsity");
         vd.field_integer("anchor_type");
