@@ -480,7 +480,7 @@ pub enum ArgumentValue {
     #[cfg(feature = "ck3")]
     TraitTrack,
     /// The value must be the name of a modif
-    #[cfg(any(feature = "vic3", feature = "imperator", feature = "eu5"))]
+    #[cfg(any(feature = "ck3", feature = "vic3", feature = "imperator", feature = "eu5"))]
     Modif,
     /// The value must be a single word
     #[cfg(any(feature = "vic3", feature = "ck3", feature = "eu5"))]

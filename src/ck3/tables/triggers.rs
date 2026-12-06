@@ -2128,12 +2128,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         "missing_unique_ancestors",
         Removed("1.14", "replaced with parent_relatedness"),
     ),
-    // TODO: check that `type` is a modifier type
-    (
-        Scopes::Character,
-        "modifier_value",
-        Block(&[("type", UncheckedValue), ("+value", CompareValue)]),
-    ),
+    (Scopes::Character, "modifier_value", Special),
     // The values of `create_trade_monopoly`'s `type`
     (Scopes::TradeMonopoly, "monopoly_type", Choice(&["normal", "exploitative"])),
     (Scopes::Character, "month_of_year_of_birth", CompareValue),
@@ -3144,8 +3139,7 @@ const TRIGGER_COMPLEX: &[(Scopes, &str, ArgumentValue, Scopes)] = {
             Item(Item::MenAtArms),
             Scopes::Value,
         ),
-        // TODO: check that the argument is a modifier type
-        (Scopes::Character, "modifier_value", UncheckedValue, Scopes::Value),
+        (Scopes::Character, "modifier_value", Modif, Scopes::Value),
         // (Scopes::Character, "morph_gene_attribute", Item(Item::GeneCategory), Item(Item::GeneAttribute), Scopes::Value),
         (Scopes::Character, "morph_gene_value", Item(Item::GeneCategory), Scopes::Value),
         (
