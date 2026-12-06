@@ -959,9 +959,9 @@ pub fn validate_move_budget(
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
-    if key.is("move_budget_gold") {
+    if key.lowercase_is("move_budget_gold") {
         vd.field_script_value_no_breakdown("gold", sc);
-    } else if key.is("move_budget_treasury") {
+    } else if key.lowercase_is("move_budget_treasury") {
         vd.field_script_value_no_breakdown("treasury", sc);
     }
     let choices = &["budget_war_chest", "budget_reserved", "budget_short_term", "budget_long_term"];
@@ -1092,8 +1092,11 @@ pub fn validate_save_opinion_value(
 ) {
     vd.req_field("name");
     vd.req_field("target");
-    let temp =
-        if key.is("save_temporary_opinion_value_as") { Temporary::Yes } else { Temporary::No };
+    let temp = if key.lowercase_is("save_temporary_opinion_value_as") {
+        Temporary::Yes
+    } else {
+        Temporary::No
+    };
     if let Some(name) = vd.field_value("name") {
         sc.define_name_token(name.as_str(), Scopes::Value, name, temp);
     }
@@ -1736,7 +1739,7 @@ pub fn validate_open_view(
             vd.field_value("view"); // TODO
             vd.field_value("view_message"); // TODO
             vd.field_target("player", sc, Scopes::Character);
-            if key.is("open_view_data") {
+            if key.lowercase_is("open_view_data") {
                 vd.field_target("secondary_actor", sc, Scopes::Character); // undocumented
                 vd.field_target("data", sc, Scopes::all_but_none()); // undocumented
             }
@@ -1929,7 +1932,7 @@ pub fn validate_create_legend(
         }
     }
     // This validation function is used for both create_legend and create_legend_seed
-    if key.is("create_legend") {
+    if key.lowercase_is("create_legend") {
         vd.field_target("protagonist", sc, Scopes::Character);
         if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
             sc.define_name_token(name.as_str(), Scopes::Legend, name, Temporary::No);
@@ -2281,7 +2284,7 @@ pub fn validate_situation_catalyst(
             vd.req_field("catalyst");
             vd.field_item("catalyst", Item::SituationCatalyst);
             vd.field_target("character", sc, Scopes::Character);
-            if key.is("trigger_situation_catalyst") {
+            if key.lowercase_is("trigger_situation_catalyst") {
                 // Tested in game (1.20.1.2): "county" takes a province and rejects a county title
                 vd.field_target("county", sc, Scopes::Province);
             }
@@ -2944,7 +2947,7 @@ pub fn validate_add_trade_good_price_modifier(
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
-    if key.is("add_price_modifier_for_character") {
+    if key.lowercase_is("add_price_modifier_for_character") {
         vd.req_field("character");
         vd.field_target("character", sc, Scopes::Character);
     }
