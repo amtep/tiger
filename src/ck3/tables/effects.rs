@@ -1269,7 +1269,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::Character, "set_reserved_treasury_maximum", ScriptValue),
     (Scopes::Rite, "set_rite_enabled", Boolean),
     (Scopes::Rite, "set_rite_name", Vb(validate_set_faith_or_rite_name)),
-    (Scopes::Road, "set_road_tier", Vbv(validate_set_road_tier)),
+    (Scopes::Road, "set_road_tier", Vv(validate_set_road_tier)),
     (Scopes::Character, "set_ruler_objective_decision", Item(Item::Decision)),
     (Scopes::Character, "set_saint_charges", NonNegativeValue),
     (Scopes::Character, "set_same_ethnicity_as", Scope(Scopes::Character)),

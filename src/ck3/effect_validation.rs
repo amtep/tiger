@@ -3194,18 +3194,10 @@ pub fn validate_set_confederation_aspiration(
 
 pub fn validate_set_road_tier(
     _key: &Token,
-    bv: &BV,
-    data: &Everything,
-    sc: &mut ScopeContext,
+    mut vd: ValueValidator,
+    _sc: &mut ScopeContext,
     _tooltipped: Tooltipped,
 ) {
-    validate_script_value(bv, data, sc);
-    // The road modifier docs: "Road tiers are always 0 to 5."
-    if let Some(token) = bv.get_value()
-        && let Some(tier) = token.get_number()
-        && !(0.0..=5.0).contains(&tier)
-    {
-        let msg = "road tiers are 0 to 5";
-        err(ErrorKey::Range).msg(msg).loc(token).push();
-    }
+    // The docs show an integer, and the road modifier docs say "Road tiers are always 0 to 5."
+    vd.integer_range(0..=5);
 }
