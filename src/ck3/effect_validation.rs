@@ -714,16 +714,19 @@ pub fn validate_create_dynamic_title(
     vd.field_validated_sc("article", sc, validate_desc);
     vd.field_item_or_target("type", sc, Item::TitleType, Scopes::TitleType);
     vd.field_target("holder", sc, Scopes::Character);
-    // The docs: "Landless title types require an intended holder as they use this character on
-    // creation." The game binary: "Missing argument 'holder'. Title type '%s' needs to know who
-    // to pass it to."
-    if !block.has_key("holder")
-        && let Some(itype) = block.get_field_value("type")
-        && let Some((_, type_block)) = data.database.get_key_block(Item::TitleType, itype.as_str())
-        && type_block.get_field_bool("landless").unwrap_or(false)
-    {
-        let msg = format!("title type {itype} is landless, so `holder` is required");
-        err(ErrorKey::FieldMissing).msg(msg).loc(itype).push();
+    // The docs: "Will use 'title_type_default_dynamic' if no type is specified." and "Landless
+    // title types require an intended holder as they use this character on creation." The game
+    // binary: "Missing argument 'holder'. Title type '%s' needs to know who to pass it to."
+    if !block.has_key("holder") {
+        let itype = block.get_field_value("type");
+        let name = itype.map_or("title_type_default_dynamic", Token::as_str);
+        if let Some((_, type_block)) = data.database.get_key_block(Item::TitleType, name)
+            && type_block.get_field_bool("landless").unwrap_or(false)
+        {
+            let msg = format!("title type {name} is landless, so `holder` is required");
+            let info = itype.is_none().then_some("it is the default when `type` is absent");
+            err(ErrorKey::FieldMissing).msg(msg).opt_info(info).loc(itype.unwrap_or(key)).push();
+        }
     }
     vd.field_bool("suppress_law_messages");
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
