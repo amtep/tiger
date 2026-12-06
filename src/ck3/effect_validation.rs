@@ -2960,22 +2960,35 @@ pub fn validate_add_trade_good_price_modifier(
 }
 
 pub fn validate_add_to_variable_map(
-    key: &Token,
+    _key: &Token,
     _block: &Block,
     _data: &Everything,
     sc: &mut ScopeContext,
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
+    validate_variable_map_entry(&mut vd, sc);
+    vd.req_field("value");
+    vd.field_target_ok_this("value", sc, Scopes::all_but_none());
+    validate_optional_duration(&mut vd, sc);
+}
+
+pub fn validate_remove_from_variable_map(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    validate_variable_map_entry(&mut vd, sc);
+}
+
+fn validate_variable_map_entry(vd: &mut Validator, sc: &mut ScopeContext) {
     vd.req_field("name");
     vd.field_identifier("name", "map name");
     vd.req_field("key");
     vd.field_target_ok_this("key", sc, Scopes::all_but_none());
-    if key.as_str().starts_with("add_") {
-        vd.req_field("value");
-        vd.field_target_ok_this("value", sc, Scopes::all_but_none());
-        validate_optional_duration(&mut vd, sc);
-    }
 }
 
 pub fn validate_add_toll_exception(
