@@ -189,34 +189,30 @@ impl DbKind for RoadModifiers {
 }
 
 fn validate_road_modifier_blocks(vd: &mut Validator, in_tier: bool) {
-    let mut fields = vec![
-        ("modifier", ModifKinds::Road),
-        ("province_modifier", ModifKinds::Province),
-        ("trade_route_modifier", ModifKinds::TradeRoute),
+    // The last two blocks are per tier only. The third field is the only modif that has an effect.
+    const FIELDS: &[(&str, ModifKinds, Option<&str>)] = &[
+        ("modifier", ModifKinds::Road, None),
+        ("province_modifier", ModifKinds::Province, None),
+        ("trade_route_modifier", ModifKinds::TradeRoute, None),
+        ("travel_modifier", ModifKinds::TravelPlan, None),
+        // The docs: "Read as the army moves, so only movement_speed has an effect."
+        ("character_modifier", ModifKinds::Character, Some("movement_speed")),
     ];
-    if in_tier {
-        fields.push(("travel_modifier", ModifKinds::TravelPlan));
-    }
-    for (field, kinds) in fields {
+    let fields = if in_tier { FIELDS } else { &FIELDS[..3] };
+    for &(field, kinds, only) in fields {
         vd.field_validated_block(field, |block, data| {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, kinds, vd);
-        });
-    }
-    if in_tier {
-        vd.field_validated_block("character_modifier", |block, data| {
-            let vd = Validator::new(block, data);
-            validate_modifs(block, data, ModifKinds::Character, vd);
-            // The docs: "Read as the army moves, so only movement_speed has an effect."
-            // Keys that are no character modifiers are reported by validate_modifs.
-            for (key, _) in block.iter_assignments() {
-                if !key.is("movement_speed")
-                    && lookup_modif(key, data, None)
-                        .is_some_and(|mk| mk.intersects(ModifKinds::Character))
-                {
-                    let msg = format!("{key} has no effect here");
-                    let info = "the docs say only movement_speed has an effect for roads";
-                    warn(ErrorKey::Validation).msg(msg).info(info).loc(key).push();
+            if let Some(only) = only {
+                // Keys that are no modifs of these kinds are reported by validate_modifs.
+                for (key, _) in block.iter_assignments() {
+                    if !key.is(only)
+                        && lookup_modif(key, data, None).is_some_and(|mk| mk.intersects(kinds))
+                    {
+                        let msg = format!("{key} has no effect here");
+                        let info = format!("the docs say only {only} has an effect for roads");
+                        warn(ErrorKey::Validation).msg(msg).info(info).loc(key).push();
+                    }
                 }
             }
         });
