@@ -7,7 +7,7 @@ use crate::ck3::validate::{validate_primary_and_list, validate_unique_primary};
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::GameFlags;
-use crate::helpers::TigerHashMap;
+use crate::helpers::{TigerHashMap, TigerHashSet};
 use crate::item::{Item, ItemLoader};
 use crate::report::{ErrorKey, err};
 use crate::scopes::Scopes;
@@ -16,8 +16,11 @@ use crate::tooltipped::Tooltipped;
 use crate::validate::validate_possibly_named_color;
 use crate::validator::Validator;
 
-#[derive(Clone, Debug)]
-pub struct DistrictType {}
+#[derive(Clone, Debug, Default)]
+pub struct DistrictType {
+    /// The buildings of the district's building lines, filled in by `finalize`
+    buildings: TigerHashSet<String>,
+}
 
 inventory::submit! {
     ItemLoader::Normal(GameFlags::Ck3, Item::DistrictType, DistrictType::add)
@@ -25,7 +28,22 @@ inventory::submit! {
 
 impl DistrictType {
     pub fn add(db: &mut Db, key: Token, block: Block) {
-        db.add(Item::DistrictType, key, block, Box::new(Self {}));
+        db.add(Item::DistrictType, key, block, Box::new(Self::default()));
+    }
+
+    /// Store each district's buildings, so that `has_building` needn't follow the building lines
+    pub fn finalize(db: &mut Db) {
+        let mut buildings = Vec::new();
+        for (key, block) in db.iter_key_block(Item::DistrictType) {
+            for start in Self::buildings(block) {
+                for building in building_line(db, start) {
+                    buildings.push((key.to_string(), building.to_string()));
+                }
+            }
+        }
+        for (district, building) in buildings {
+            db.set_property(Item::DistrictType, &district, &building);
+        }
     }
 
     /// The primary building and the first levels of the other buildings of a district
@@ -43,9 +61,8 @@ impl DistrictType {
 
     /// Whether `building` is in the line of the district's primary building or of one of its
     /// buildings
-    pub fn has_building(db: &Db, block: &Block, building: &str) -> bool {
-        Self::buildings(block)
-            .any(|start| building_line(db, start).iter().any(|token| token.is(building)))
+    pub fn has_building(district: &str, building: &str, data: &Everything) -> bool {
+        data.database.has_property(Item::DistrictType, district, building, data)
     }
 
     pub fn validate_all(db: &Db, _data: &Everything) {
@@ -191,5 +208,20 @@ impl DbKind for DistrictType {
         );
         vd.field_trigger_builder("can_construct", Tooltipped::Yes, building_sc);
         vd.field_bool("show_disabled");
+    }
+
+    /// The district's buildings are its properties
+    fn set_property(&mut self, _key: &Token, _block: &Block, property: &str) {
+        self.buildings.insert(property.to_string());
+    }
+
+    fn has_property(
+        &self,
+        _key: &Token,
+        _block: &Block,
+        property: &str,
+        _data: &Everything,
+    ) -> bool {
+        self.buildings.contains(property)
     }
 }

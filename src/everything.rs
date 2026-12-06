@@ -284,7 +284,10 @@ macro_rules! load_all_ck3 {
         $s.spawn(|_| $t.fileset.handle(&mut $t.coas, &$t.parser));
         $s.spawn(|_| $t.fileset.handle(&mut $t.scripted_modifiers, &$t.parser));
         $s.spawn(|_| $t.fileset.handle(&mut $t.script_values, &$t.parser));
-        $s.spawn(|_| crate::ck3::data::buildings::Building::finalize(&mut $t.database));
+        $s.spawn(|_| {
+            crate::ck3::data::buildings::Building::finalize(&mut $t.database);
+            crate::ck3::data::districts::DistrictType::finalize(&mut $t.database);
+        });
     };
 }
 

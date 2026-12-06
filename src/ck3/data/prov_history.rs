@@ -239,14 +239,16 @@ fn validate_district(vd: &mut Validator, block: &Block, kinds: &[&str]) {
     vd.field_validated_value("type", |_, vd| validate_district_kind(vd, kinds));
     // The docs: "Level is for the primary building line of the district, default is 1"
     vd.field_integer_range("level", 1..);
+    // Tested in game (1.21.1): history ignores the buildings' `district_level_requirement` and the
+    // district's building slots, so neither is checked
     vd.field_validated_list("buildings", |token, data| {
         data.verify_exists(Item::Building, token);
-        // The game binary: "Invalid building type '{}' for district '{}' in province history"
+        // Tested in game (1.21.1): history builds a building of another district without an error,
+        // into a district whose building lines don't offer it
         if let Some(district) = block.get_field_value("type")
-            && let Some((_, district_block)) =
-                data.database.get_key_block(Item::DistrictType, district.as_str())
+            && data.item_exists(Item::DistrictType, district.as_str())
             && data.item_exists(Item::Building, token.as_str())
-            && !DistrictType::has_building(&data.database, district_block, token.as_str())
+            && !DistrictType::has_building(district.as_str(), token.as_str(), data)
         {
             let msg = format!("{token} is not a building of {district}");
             err(ErrorKey::Validation).msg(msg).loc(token).loc_msg(district, "district").push();
