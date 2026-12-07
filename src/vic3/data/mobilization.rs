@@ -101,5 +101,7 @@ impl DbKind for MobilizationOptionGroup {
 
         vd.field_item("icon", Item::File);
         vd.field_numeric("weight");
+        vd.req_field("background");
+        vd.field_item("background", Item::File);
     }
 }

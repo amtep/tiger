@@ -33,10 +33,18 @@ impl DbKind for CharacterRole {
         vd.field_choice("type", CHARACTER_ARCHETYPES);
         vd.field_numeric("priority");
         vd.field_bool("auto_assigned");
+        vd.field_bool("can_be_interest_group_leader");
+        vd.field_numeric("law_enactment_ideology_effect");
+        vd.multi_field_validated_block("character_background", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.field_trigger_rooted("trigger", Tooltipped::No, Scopes::Character);
+            vd.req_field("texture");
+            vd.field_item("texture", Item::File);
+        });
         vd.field_list_numeric_exactly("career_length", 2);
         vd.field_effect_rooted("on_career_end", Tooltipped::No, Scopes::Character);
         vd.field_bool("should_use_title_in_name");
-        vd.field_choice("title_format", &["from_name", "ruler", "heir", "custom"]);
+        vd.field_choice("title_format", &["from_name", "from_rank", "ruler", "heir", "custom"]);
         if block.field_value_is("title_format", "custom") {
             let loca = format!("{key}_custom_loc");
             data.verify_exists_implied(Item::Localization, &loca, key);

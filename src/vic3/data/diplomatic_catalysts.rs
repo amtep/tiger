@@ -68,6 +68,9 @@ impl DbKind for DiplomaticCatalyst {
             let mut vd = Validator::new(block, data);
             let mut sc = ScopeContext::new(Scopes::Country, key);
             sc.define_name("target_country", Scopes::Country, key);
+            // Only set by some catalysts
+            sc.define_name("value_before", Scopes::Value, key);
+            sc.define_name("value_after", Scopes::Value, key);
             sc.define_name("new_diplomatic_relation", Scopes::Bool, key);
 
             vd.field_trigger("trigger", Tooltipped::No, &mut sc);
@@ -81,6 +84,9 @@ impl DbKind for DiplomaticCatalyst {
             let mut vd = Validator::new(block, data);
             let mut sc = ScopeContext::new(Scopes::Country, key);
             sc.define_name("target_country", Scopes::Country, key);
+            // Only set by some catalysts
+            sc.define_name("value_before", Scopes::Value, key);
+            sc.define_name("value_after", Scopes::Value, key);
             vd.field_choice(
                 "type",
                 &[
@@ -100,6 +106,9 @@ impl DbKind for DiplomaticCatalyst {
         vd.field_effect_builder("effect", Tooltipped::No, |key| {
             let mut sc = ScopeContext::new(Scopes::Country, key);
             sc.define_name("target_country", Scopes::Country, key);
+            // Only set by some catalysts
+            sc.define_name("value_before", Scopes::Value, key);
+            sc.define_name("value_after", Scopes::Value, key);
             sc
         });
     }

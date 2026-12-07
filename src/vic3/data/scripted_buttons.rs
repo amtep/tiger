@@ -37,6 +37,14 @@ impl DbKind for ScriptedButton {
         vd.req_field("name");
         vd.field_validated_sc("name", &mut sc, validate_desc);
         vd.field_validated_sc("desc", &mut sc, validate_desc);
+        vd.field_validated_sc("short_desc", &mut sc, validate_desc);
+        // `cost` is for display only
+        vd.field_script_value_no_breakdown("cost", &mut sc);
+        // Freeform tags, for use with ScriptedButton.HasTag
+        vd.field_list("tags");
+        vd.field_item("icon", Item::File);
+        vd.field_bool("autocomplete");
+        vd.replaced_field("unlocked_by", "`tags = { unlocked_by_ruler }` etc");
 
         vd.field_validated_block_sc("cooldown", &mut sc, validate_duration);
 
