@@ -1242,6 +1242,19 @@ fn match_trigger_bv(
                 if let Some(value) = bv.expect_value() {
                     sc.expect_list(value, data);
                 }
+            } else if name.is("is_in_regional_exile_pool") {
+                #[cfg(feature = "vic3")]
+                match bv {
+                    BV::Value(token) => {
+                        crate::validator::ValueValidator::new(token, data).bool();
+                    }
+                    BV::Block(block) => {
+                        let mut vd = Validator::new(block, data);
+                        vd.set_max_severity(max_sev);
+                        vd.field_item("exile_pool", Item::RegionalExilePool);
+                        vd.field_bool("value");
+                    }
+                }
             } else if name.is("is_researching_technology") {
                 #[cfg(feature = "vic3")]
                 if let Some(value) = bv.expect_value()
