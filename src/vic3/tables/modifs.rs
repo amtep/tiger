@@ -1353,7 +1353,9 @@ const MODIF_FLOW_TABLE: &[(ModifKinds, ModifKinds)] = &[
             .union(ModifKinds::Battle)
             .union(ModifKinds::UnitCombat)
             // Admirals pass ship modifiers on to their ships
-            .union(ModifKinds::Ship),
+            .union(ModifKinds::Ship)
+            // Commanders pass military formation modifiers on to their formation
+            .union(ModifKinds::MilitaryFormation),
     ),
     (
         ModifKinds::Country,
