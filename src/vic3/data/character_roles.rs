@@ -46,8 +46,9 @@ impl DbKind for CharacterRole {
         vd.field_bool("should_use_title_in_name");
         vd.field_choice("title_format", &["from_name", "from_rank", "ruler", "heir", "custom"]);
         if block.field_value_is("title_format", "custom") {
+            // The custom title is a customizable localization, not a plain localization key
             let loca = format!("{key}_custom_loc");
-            data.verify_exists_implied(Item::Localization, &loca, key);
+            data.verify_exists_implied(Item::CustomLocalization, &loca, key);
         }
         vd.field_item("title_preposition", Item::Localization);
         vd.field_bool("spawn_characters_to_pool");
