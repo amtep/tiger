@@ -532,7 +532,8 @@ pub fn validate_inside_iterator(
     if Game::is_vic3() && name == "container" {
         vd.field_value("tag");
         vd.field_list("tags");
-        vd.field_target("parent", sc, crate::scopes::Scopes::all_but_none());
+        // The parent can be any scope, including `this`
+        vd.field_target_ok_this("parent", sc, crate::scopes::Scopes::all_but_none());
     }
 
     #[cfg(feature = "hoi4")]

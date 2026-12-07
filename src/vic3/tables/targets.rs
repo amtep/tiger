@@ -446,7 +446,8 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
     (Scopes::NewCombatUnit, "military_formation", Scopes::MilitaryFormation),
     (Scopes::PoliticalMovement, "secession_tag", Scopes::CountryDefinition),
     (Scopes::Container, "name", Scopes::Flag),
-    (Scopes::Container, "parent", Scopes::Container),
+    // A container's parent can be any scope; it depends on what was set at creation.
+    (Scopes::Container, "parent", Scopes::all_but_none()),
     (Scopes::None, "global_average_gdp_per_capita", Scopes::Value),
     (Scopes::Country, "relative_carrying_capacity", Scopes::Value),
     (Scopes::Country, "total_crew_needed", Scopes::Value),
