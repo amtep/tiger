@@ -70,7 +70,15 @@ impl DbKind for MobilizationOption {
         });
         vd.field_validated_block("unit_modifier", |block, data| {
             let vd = Validator::new(block, data);
-            validate_modifs(block, data, ModifKinds::MilitaryFormation, vd);
+            // This block is applied to the units of the formation, so that modifiers for
+            // battles work here even though they don't flow from military formations.
+            // Vanilla also uses military formation and character modifiers here.
+            validate_modifs(
+                block,
+                data,
+                ModifKinds::Unit | ModifKinds::Battle | ModifKinds::MilitaryFormation,
+                vd,
+            );
         });
 
         // Docs say it's Militaryformation, but the only example in vanilla contradicts that.
