@@ -617,7 +617,7 @@ pub fn validate_create_military_formation(
     if let Some(name) = vd.field_identifier("save_temporary_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::MilitaryFormation, name, Temporary::Yes);
     }
-    vd.field_validated_block("ship", |block, data| {
+    vd.multi_field_validated_block("ship", |block, data| {
         let mut vd = Validator::new(block, data);
         vd.field_target("type", sc, Scopes::ShipType);
         vd.field_integer("count");
