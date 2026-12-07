@@ -175,15 +175,31 @@ impl DbKind for AiStrategy {
         vd.field_script_value_rooted("wanted_num_supply_ships", Scopes::Country);
         vd.field_script_value_rooted("ship_construction_output_multiplier", Scopes::Country);
 
-        vd.field_validated_block("ship_group_weights", |block, data| {
+        vd.replaced_field("ship_group_weights", "ai_ship_category_weights");
+        vd.field_validated_block("ai_ship_category_weights", |block, data| {
             let mut vd = Validator::new(block, data);
             vd.unknown_fields(|key, bv| {
                 let mut sc = ScopeContext::new(Scopes::Country, key);
-                data.verify_exists(Item::ShipGroup, key);
+                data.verify_exists(Item::AiShipCategory, key);
                 validate_script_value(bv, data, &mut sc);
             });
         });
         vd.field_script_value_rooted("max_ship_design_complexity", Scopes::Country);
+        vd.field_trigger_builder("will_incorporate_state", Tooltipped::No, |key| {
+            let mut sc = ScopeContext::new(Scopes::Country, key);
+            sc.define_name("target_state", Scopes::State, key);
+            sc
+        });
+        vd.field_validated_block("cossack_host_scores", |block, data| {
+            let mut vd = Validator::new(block, data);
+            let sc_builder = |key: &Token| {
+                let mut sc = ScopeContext::new(Scopes::Country, key);
+                sc.define_name("target_state", Scopes::State, key);
+                sc
+            };
+            vd.field_script_value_no_breakdown_builder("establish_cossack_host", sc_builder);
+            vd.field_script_value_no_breakdown_builder("disband_cossack_host", sc_builder);
+        });
         vd.field_script_value_rooted("wanted_naval_fortification_levels", Scopes::Country);
 
         vd.field_validated_key_block(
@@ -349,6 +365,11 @@ fn validate_strait_scores(_key: &Token, block: &Block, data: &Everything) {
     });
     vd.field_validated_block("toll_rate_scores", |block, data| {
         let mut vd = Validator::new(block, data);
+        let sc_builder = |key: &Token| {
+            let mut sc = sc_builder(key);
+            sc.define_name("toll_income_per_percent", Scopes::Value, key);
+            sc
+        };
         vd.field_script_value_no_breakdown_builder("no_tolls", sc_builder);
         vd.field_script_value_no_breakdown_builder("low_tolls", sc_builder);
         vd.field_script_value_no_breakdown_builder("medium_tolls", sc_builder);
@@ -358,13 +379,16 @@ fn validate_strait_scores(_key: &Token, block: &Block, data: &Everything) {
 
 fn validate_fleet_compositions(_key: &Token, block: &Block, data: &Everything) {
     let mut vd = Validator::new(block, data);
-    for field in &["main_battle_fleet", "secondary_fleet", "raid_fleet"] {
-        vd.field_validated_block(field, |block, data| {
+    // The fleet composition names are freeform. A strategy can replace another strategy's
+    // composition by naming it in `replace_key`.
+    {
+        vd.unknown_block_fields(|_, block| {
             let mut vd = Validator::new(block, data);
-            vd.field_validated_block("ship_group_weights", |block, data| {
+            vd.replaced_field("ship_group_weights", "ai_ship_category_weights");
+            vd.field_validated_block("ai_ship_category_weights", |block, data| {
                 let mut vd = Validator::new(block, data);
                 vd.unknown_fields(|key, bv| {
-                    data.verify_exists(Item::ShipGroup, key);
+                    data.verify_exists(Item::AiShipCategory, key);
                     validate_script_value(bv, data, &mut ScopeContext::new(Scopes::Country, key));
                 });
             });
@@ -383,7 +407,7 @@ fn validate_fleet_compositions(_key: &Token, block: &Block, data: &Everything) {
             vd.field_script_value_no_breakdown_rooted("min_ships_wanted", Scopes::Country);
             vd.field_script_value_no_breakdown_rooted("num_fleets_wanted", Scopes::Country);
             vd.field_trigger_rooted("potential", Tooltipped::No, Scopes::Country);
-            vd.field_value("replace_key"); // TODO
+            vd.field_value("replace_key");
         });
     }
 }
