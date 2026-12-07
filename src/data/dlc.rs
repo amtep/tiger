@@ -64,6 +64,7 @@ impl DbKind for Dlc {
             vd.field_value("name");
             vd.field_choice("type", &["minor", "major"]);
             vd.field_integer("priority");
+            vd.field_integer("release_order");
         } else if Game::is_ck3() {
             vd.req_field("key");
             vd.field_value("key");

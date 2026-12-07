@@ -38,6 +38,7 @@ impl DbKind for HarvestConditionType {
 
         vd.field_choice("area_type", &["land", "sea"]);
         vd.field_bool("has_animation");
+        vd.field_item("naval_battle_condition", Item::NavalBattleCondition);
 
         vd.field_trigger_rooted("trigger", Tooltipped::No, Scopes::StateRegion);
         // TODO: figure out scope here

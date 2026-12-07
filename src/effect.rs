@@ -552,7 +552,13 @@ pub fn validate_effect_control(
         } else if let Some(token) = vd.field_value("text") {
             validate_effect_localization(token, data, tooltipped);
         }
-        vd.field_target_ok_this("subject", sc, Scopes::non_primitive());
+        // In Vic3, the subject of a `custom_tooltip` can also be a primitive such as a number.
+        let subject_scopes = if Game::is_vic3() && caller == "custom_tooltip" {
+            Scopes::all_but_none()
+        } else {
+            Scopes::non_primitive()
+        };
+        vd.field_target_ok_this("subject", sc, subject_scopes);
         tooltipped = Tooltipped::No;
     } else {
         vd.ban_field("text", || "`custom_description` or `custom_tooltip`");

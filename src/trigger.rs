@@ -225,7 +225,13 @@ pub fn validate_trigger_internal(
             } else if let Some(token) = vd.field_value("text") {
                 validate_trigger_localization(token, data, tooltipped, negated);
             }
-            vd.field_target_ok_this("subject", sc, Scopes::non_primitive());
+            // In Vic3, the subject of a `custom_tooltip` can also be a primitive such as a number.
+            let subject_scopes = if Game::is_vic3() && caller == "custom_tooltip" {
+                Scopes::all_but_none()
+            } else {
+                Scopes::non_primitive()
+            };
+            vd.field_target_ok_this("subject", sc, subject_scopes);
         } else {
             vd.ban_field("text", || "`custom_description` or `custom_tooltip`");
             vd.ban_field("subject", || "`custom_description` or `custom_tooltip`");
@@ -1241,6 +1247,19 @@ fn match_trigger_bv(
             } else if name.is("is_in_list") {
                 if let Some(value) = bv.expect_value() {
                     sc.expect_list(value, data);
+                }
+            } else if name.is("is_in_regional_exile_pool") {
+                #[cfg(feature = "vic3")]
+                match bv {
+                    BV::Value(token) => {
+                        crate::validator::ValueValidator::new(token, data).bool();
+                    }
+                    BV::Block(block) => {
+                        let mut vd = Validator::new(block, data);
+                        vd.set_max_severity(max_sev);
+                        vd.field_item("exile_pool", Item::RegionalExilePool);
+                        vd.field_bool("value");
+                    }
                 }
             } else if name.is("is_researching_technology") {
                 #[cfg(feature = "vic3")]

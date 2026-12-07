@@ -15,7 +15,6 @@ use crate::validate::{
     ListType, validate_ai_chance, validate_duration, validate_modifiers_with_base,
 };
 use crate::validator::Validator;
-use crate::vic3::tables::misc::EVENT_CATEGORIES;
 
 const EVENT_TYPES: &[&str] = &["character_event", "country_event", "state_event"];
 
@@ -41,11 +40,13 @@ pub fn validate_event(event: &Event, data: &Everything, sc: &mut ScopeContext) {
     // TODO: should character_event always be hidden?
     vd.field_choice("type", EVENT_TYPES);
 
-    // TODO: what is this for and what else can it be?
-    vd.field_choice("category", EVENT_CATEGORIES);
+    // The category is free text. Vanilla uses `enactment` and `revolution`.
+    vd.field_value("category");
 
     vd.field_bool("is_popup");
     vd.field_bool("orphan");
+    vd.field_bool("fire_only_once");
+    vd.field_bool("fire_only_once_globally");
     vd.field_bool("hidden");
     let hidden = event.block.field_value_is("hidden", "yes");
     if hidden {
@@ -53,7 +54,16 @@ pub fn validate_event(event: &Event, data: &Everything, sc: &mut ScopeContext) {
         tooltipped = Tooltipped::No;
     }
 
-    vd.field_item("dlc", Item::Dlc);
+    // `dlc` can be a single DLC or a list of them
+    vd.field_validated("dlc", |bv, data| match bv {
+        BV::Value(token) => data.verify_exists(Item::Dlc, token),
+        BV::Block(block) => {
+            let mut vd = Validator::new(block, data);
+            for token in vd.values() {
+                data.verify_exists(Item::Dlc, token);
+            }
+        }
+    });
 
     vd.field_trigger("trigger", Tooltipped::No, sc);
     vd.field_validated_block_sc("weight_multiplier", sc, validate_modifiers_with_base);

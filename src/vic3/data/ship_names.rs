@@ -50,8 +50,10 @@ impl DbKind for ShipNameDefinition {
                         "owned_states",
                     ],
                 );
-                vd.field_item("key", Item::Localization);
+                // The key is the name of the substitution parameter in the name's localization
+                vd.field_value("key");
                 vd.field_item("custom_text", Item::Localization);
+                vd.field_bool("is_prefix");
                 vd.multi_field_item("quick_trigger_required_law", Item::LawType);
                 vd.multi_field_item("quick_trigger_forbidden_law", Item::LawType);
                 vd.multi_field_item("quick_trigger_required_country", Item::Country);

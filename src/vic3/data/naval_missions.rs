@@ -32,6 +32,13 @@ impl DbKind for NavalMissionType {
         data.verify_exists_implied(Item::Localization, &loca, key);
 
         vd.field_item("icon", Item::File);
+        vd.field_item("map_texture", Item::File);
+        for field in &["piracy_import_targets", "piracy_export_targets"] {
+            vd.field_list_choice(
+                field,
+                &["none", "hostile", "neutral", "allies", "non_allies", "all"],
+            );
+        }
         vd.field_bool("intercept");
         vd.field_bool("project_power");
         vd.field_bool("blockade");

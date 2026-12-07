@@ -51,9 +51,13 @@ impl DbKind for WarGoalType {
                 "leave_power_bloc",
                 "liberate_country",
                 "liberate_subject",
-                "make_dominion",
-                "make_protectorate",
-                "make_tributary",
+                "make_subject",
+                "release_as_subject",
+                "break_enforced_treaties",
+                "demand_no_strait_closure",
+                "demand_no_tolls",
+                "demand_strait_access",
+                "demand_toll_exemption",
                 "open_market",
                 "reduce_autonomy",
                 "regime_change",
@@ -84,6 +88,7 @@ impl DbKind for WarGoalType {
             "targets_enemy_claims",
             "requires_interest",
             "debug",
+            "assent_required",
             "validate_subject_relation",
             "validate_formation_candidate_self",
             "validate_formation_candidate_target",
@@ -115,6 +120,12 @@ impl DbKind for WarGoalType {
         ];
         vd.field_list_choice("settings", settings);
 
+        // Only used by kind = make_subject and kind = release_as_subject
+        if block.field_value_is("kind", "make_subject") {
+            vd.req_field("subject_type");
+        }
+        vd.field_item("subject_type", Item::SubjectType);
+
         vd.field_numeric("execution_priority");
 
         vd.field_choice(
@@ -129,8 +140,37 @@ impl DbKind for WarGoalType {
                 "control_all_own_states",
                 "control_all_target_country_claims",
                 "control_any_releasable_state",
+                "control_half_target_country_states",
             ],
         );
+
+        vd.field_choice("side_switch", &["never", "on_capitulation", "always"]);
+        vd.field_numeric("fill_per_week");
+        vd.field_numeric("deplete_per_week");
+
+        vd.field_validated_block("mirrored_wargoal", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.req_field("method");
+            vd.field_choice(
+                "method",
+                &[
+                    "territorial",
+                    "swap",
+                    "liberate_loser",
+                    "reverse_transfer",
+                    "subjugate",
+                    "restore_subject",
+                    "reparations",
+                    "no_mirror",
+                ],
+            );
+            if block.field_value_is("method", "swap") {
+                vd.req_field("type");
+                vd.field_item("type", Item::WarGoalType);
+            } else {
+                vd.ban_field("type", || "`method = swap`");
+            }
+        });
 
         vd.field_choice("target_type", &["country", "state", "treaty_article"]);
 
@@ -138,7 +178,9 @@ impl DbKind for WarGoalType {
             vd.field_trigger_builder(condition, Tooltipped::Yes, &build_sc);
         }
 
-        for calculation in &["maneuvers", "infamy"] {
+        for calculation in
+            &["maneuvers", "infamy", "infamy_severity", "infamy_min", "infamy_max", "impact_mult"]
+        {
             vd.field_script_value_builder(calculation, &build_sc);
         }
 
@@ -147,6 +189,7 @@ impl DbKind for WarGoalType {
         vd.multi_field_validated_block("ai", |block, data| {
             let mut vd = Validator::new(block, data);
             vd.field_bool("is_significant_demand");
+            vd.field_bool("settles_grievance");
         });
     }
 }

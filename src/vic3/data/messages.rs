@@ -27,8 +27,9 @@ impl DbKind for Message {
 
         let loca = format!("notification_{key}_name");
         data.verify_exists_implied(Item::Localization, &loca, key);
+        // The tooltip is optional
         let loca = format!("notification_{key}_tooltip");
-        data.verify_exists_implied(Item::Localization, &loca, key);
+        data.mark_used(Item::Localization, &loca);
         let loca = format!("notification_{key}_desc");
         data.verify_exists_implied(Item::Localization, &loca, key);
 
@@ -38,6 +39,7 @@ impl DbKind for Message {
 
         vd.field_value("type"); // TODO: find out what is allowed here
         vd.field_item("group", Item::Localization);
+        vd.field_bool("feed_grouping");
         vd.field_item("texture", Item::File);
         vd.field_choice("notification_type", &["none", "feed", "toast", "popup"]);
 

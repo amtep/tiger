@@ -30,9 +30,12 @@ impl DbKind for Country {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
 
-        data.verify_exists(Item::Localization, key);
-        let loca = format!("{key}_ADJ");
-        data.verify_exists_implied(Item::Localization, &loca, key);
+        // Dynamic countries get their names from common/dynamic_country_names
+        if !block.field_value_is("dynamic_country_definition", "yes") {
+            data.verify_exists(Item::Localization, key);
+            let loca = format!("{key}_ADJ");
+            data.verify_exists_implied(Item::Localization, &loca, key);
+        }
 
         vd.field_validated("color", validate_possibly_named_color);
         vd.field_item("country_type", Item::CountryType);
@@ -43,16 +46,23 @@ impl DbKind for Country {
         vd.field_item("capital", Item::StateRegion);
         vd.field_bool("is_named_from_capital");
         vd.field_bool("dynamic_country_definition");
+        vd.field_item("seal_and_signature_texture", Item::File);
+        // The highest regnal number already used for each ruler name
+        vd.field_validated_block("regnal_numbers", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.unknown_value_fields(|_, value| {
+                value.expect_integer();
+            });
+        });
 
         vd.field_validated("primary_unit_color", validate_possibly_named_color);
         vd.field_validated("secondary_unit_color", validate_possibly_named_color);
         vd.field_validated("tertiary_unit_color", validate_possibly_named_color);
 
-        // TODO: what is the scope type here?
         vd.field_trigger_rooted(
             "valid_as_home_country_for_separatists",
             Tooltipped::No,
-            Scopes::None,
+            Scopes::Country,
         );
     }
 }
@@ -79,6 +89,7 @@ impl DbKind for CountryType {
         vd.field_bool("uses_prestige");
         vd.field_bool("has_events");
         vd.field_bool("has_military");
+        vd.field_bool("ignores_military_qualifications");
         vd.field_bool("has_economy");
         vd.field_bool("has_politics");
         vd.field_bool("can_research");
@@ -175,6 +186,16 @@ impl DbKind for CountryFormation {
         vd.field_integer("max_num_formation_candidates");
         vd.field_trigger_rooted("can_be_formation_candidate", Tooltipped::No, Scopes::Country);
         vd.field_trigger_rooted("can_be_unification_target", Tooltipped::Yes, Scopes::Country);
+        vd.field_trigger_rooted(
+            "should_target_state_in_unification_play",
+            Tooltipped::No,
+            Scopes::State,
+        );
+        vd.field_trigger_builder("inherit_primary_culture", Tooltipped::No, |key| {
+            let mut sc = ScopeContext::new(Scopes::Culture, key);
+            sc.define_name("country", Scopes::Country, key);
+            sc
+        });
         vd.field_trigger_rooted("potential", Tooltipped::No, Scopes::Country);
     }
 }

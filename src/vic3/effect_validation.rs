@@ -1,16 +1,21 @@
 use crate::block::{BV, Block};
 use crate::context::{ScopeContext, Temporary};
 use crate::desc::validate_desc;
+use crate::effect::{validate_effect, validate_effect_internal};
 use crate::everything::Everything;
 use crate::helpers::TigerHashSet;
 use crate::item::Item;
+use crate::lowercase::Lowercase;
 use crate::report::{ErrorKey, ErrorLoc, err, warn};
 use crate::scopes::Scopes;
 use crate::script_value::validate_script_value;
+use crate::special_tokens::SpecialTokens;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
 use crate::trigger::validate_target;
-use crate::validate::{validate_color, validate_optional_duration, validate_possibly_named_color};
+use crate::validate::{
+    ListType, validate_color, validate_optional_duration, validate_possibly_named_color,
+};
 use crate::validator::{Validator, ValueValidator};
 use crate::vic3::data::buildings::BuildingType;
 use crate::vic3::tables::misc::{LOBBY_FORMATION_REASON, STATE_TYPES, STRATA, TARIFF_LEVELS};
@@ -354,6 +359,7 @@ pub fn validate_create_ship(
     vd.field_target("type", sc, Scopes::ShipType);
     vd.field_target("fleet", sc, Scopes::MilitaryFormation);
     vd.field_item("name", Item::Localization);
+    vd.field_item("graphics", Item::FleetEntity);
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::Ship, name, Temporary::No);
     }
@@ -384,6 +390,7 @@ pub fn validate_create_character(
     }
     vd.field_validated_value("culture", |_, mut vd| {
         vd.maybe_is("primary_culture");
+        vd.maybe_is("ig_before_random_accepted");
         vd.item_or_target(sc, Item::Culture, Scopes::Culture);
     });
     vd.field_item_or_target("religion", sc, Item::Religion, Scopes::Religion);
@@ -610,7 +617,7 @@ pub fn validate_create_military_formation(
     if let Some(name) = vd.field_identifier("save_temporary_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::MilitaryFormation, name, Temporary::Yes);
     }
-    vd.field_validated_block("ship", |block, data| {
+    vd.multi_field_validated_block("ship", |block, data| {
         let mut vd = Validator::new(block, data);
         vd.field_target("type", sc, Scopes::ShipType);
         vd.field_integer("count");
@@ -623,7 +630,7 @@ pub fn validate_create_pop(
     _key: &Token,
     block: &Block,
     _data: &Everything,
-    _sc: &mut ScopeContext,
+    sc: &mut ScopeContext,
     mut vd: Validator,
     _tooltipped: Tooltipped,
 ) {
@@ -642,7 +649,7 @@ pub fn validate_create_pop(
     }
 
     vd.field_item("pop_type", Item::PopType);
-    vd.field_integer("size");
+    vd.field_script_value("size", sc);
 
     let mut available_cultures = TigerHashSet::default();
 
@@ -1361,4 +1368,106 @@ pub fn validate_start_harvest_condition(
     vd.field_item("type", Item::HarvestConditionType);
     vd.field_script_value("intensity", sc);
     vd.field_script_value("duration", sc);
+}
+
+pub fn validate_conclude_journal_entry(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    _sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("type");
+    vd.field_item("type", Item::JournalEntry);
+    vd.req_field("outcome");
+    // The outcome is identified by its `effect_header` loca key
+    vd.field_item("outcome", Item::Localization);
+    vd.field_bool("hidden");
+}
+
+pub fn validate_create_container(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    tooltipped: Tooltipped,
+) {
+    vd.field_value("name");
+    vd.field_list("tags");
+    // `parent = this` binds the container to the current scope
+    vd.field_target_ok_this("parent", sc, Scopes::all_but_none());
+    if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
+        sc.define_name_token(name.as_str(), Scopes::Container, name, Temporary::No);
+    }
+    vd.field_validated_key_block("on_created", |key, block, data| {
+        sc.open_scope(Scopes::Container, key.clone());
+        validate_effect(block, data, sc, tooltipped);
+        sc.close();
+    });
+}
+
+pub fn validate_replace_decree(
+    _key: &Token,
+    _block: &Block,
+    _data: &Everything,
+    _sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+) {
+    vd.req_field("from");
+    vd.field_item("from", Item::Decree);
+    vd.req_field("to");
+    vd.field_item("to", Item::Decree);
+}
+
+pub fn validate_exile_character(
+    _key: &Token,
+    bv: &BV,
+    data: &Everything,
+    _sc: &mut ScopeContext,
+    _tooltipped: Tooltipped,
+) {
+    match bv {
+        BV::Value(token) => {
+            ValueValidator::new(token, data).bool();
+        }
+        BV::Block(block) => {
+            let mut vd = Validator::new(block, data);
+            vd.set_case_sensitive(false);
+            vd.field_item("exile_pool", Item::RegionalExilePool);
+            vd.field_integer("months");
+            vd.field_integer("years");
+            vd.field_bool("value");
+        }
+    }
+}
+
+pub fn validate_send_interface_message(
+    key: &Token,
+    block: &Block,
+    data: &Everything,
+    sc: &mut ScopeContext,
+    mut vd: Validator,
+    _tooltipped: Tooltipped,
+    special_tokens: &mut SpecialTokens,
+) -> bool {
+    vd.req_field("title");
+    vd.field_item("title", Item::Localization);
+    vd.field_item("desc", Item::Localization);
+    vd.field_item("icon", Item::File);
+
+    let caller = Lowercase::new(key.as_str());
+    validate_effect_internal(
+        &caller,
+        ListType::None,
+        block,
+        data,
+        sc,
+        &mut vd,
+        Tooltipped::Yes,
+        special_tokens,
+    );
+    true
 }

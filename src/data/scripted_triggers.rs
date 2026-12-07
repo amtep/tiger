@@ -6,7 +6,7 @@ use crate::everything::Everything;
 use crate::fileset::{FileEntry, FileHandler};
 #[cfg(feature = "hoi4")]
 use crate::game::Game;
-use crate::helpers::{BANNED_NAMES, TigerHashMap, limited_item_prefix_should_insert};
+use crate::helpers::{BANNED_NAMES, TigerHashMap, TigerHashSet, limited_item_prefix_should_insert};
 use crate::item::Item;
 use crate::lowercase::Lowercase;
 use crate::macros::{MACRO_MAP, MacroCache};
@@ -24,6 +24,8 @@ use crate::variables::Variables;
 #[derive(Debug, Default)]
 pub struct Triggers {
     scope_overrides: TigerHashMap<&'static str, Scopes>,
+    /// Names listed in the `no_scope_inference` config block. Calls to these are not validated.
+    no_inference: TigerHashSet<&'static str>,
     triggers: TigerHashMap<&'static str, Trigger>,
 }
 
@@ -45,7 +47,11 @@ impl Triggers {
             if block.source.is_some() {
                 MACRO_MAP.insert_or_get_loc(name.loc);
             }
-            self.triggers.insert(name.as_str(), Trigger::new(name, block, scope_override));
+            let no_inference = self.no_inference.contains(name.as_str());
+            let name_str = name.as_str();
+            let mut item = Trigger::new(name, block, scope_override);
+            item.no_inference = no_inference;
+            self.triggers.insert(name_str, item);
         }
     }
 
@@ -94,6 +100,11 @@ impl FileHandler<Block> for Triggers {
                 self.scope_overrides.insert(key.as_str(), scopes);
             }
         }
+        if let Some(block) = config.get_field_block("no_scope_inference") {
+            for token in block.iter_values() {
+                self.no_inference.insert(token.as_str());
+            }
+        }
     }
 
     fn subpath(&self) -> PathBuf {
@@ -125,17 +136,20 @@ pub struct Trigger {
     pub block: Block,
     cache: MacroCache<ScopeContext>,
     scope_override: Option<Scopes>,
+    /// If set, calls to this trigger are accepted without looking at its contents,
+    /// so that nothing is inferred from them about scopes or variable types.
+    no_inference: bool,
 }
 
 impl Trigger {
     pub fn new(key: Token, block: Block, scope_override: Option<Scopes>) -> Self {
-        Self { key, block, cache: MacroCache::default(), scope_override }
+        Self { key, block, cache: MacroCache::default(), scope_override, no_inference: false }
     }
 
     pub fn validate(&self, data: &Everything) {
         // We could let triggers get "naturally" validated by being called from other places,
         // but we want to also validate triggers that aren't called from anywhere yet.
-        if self.block.source.is_none() {
+        if self.block.source.is_none() && !self.no_inference {
             let mut sc = ScopeContext::new_unrooted(Scopes::all(), &self.key);
             sc.set_strict_scopes(false);
             if self.scope_override.is_some() {
@@ -153,6 +167,9 @@ impl Trigger {
         tooltipped: Tooltipped,
         negated: bool,
     ) {
+        if self.no_inference {
+            return;
+        }
         if !self.cached_compat(key, &[], tooltipped, negated, sc, data) {
             let mut our_sc = ScopeContext::new_unrooted(Scopes::all(), &self.key);
             our_sc.set_strict_scopes(false);
@@ -207,6 +224,9 @@ impl Trigger {
         tooltipped: Tooltipped,
         negated: bool,
     ) {
+        if self.no_inference {
+            return;
+        }
         // Every invocation is treated as different even if the args are the same,
         // because we want to point to the correct one when reporting errors.
         if !self.cached_compat(key, args, tooltipped, negated, sc, data)

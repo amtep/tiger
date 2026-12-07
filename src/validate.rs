@@ -406,6 +406,12 @@ pub fn validate_iterator_fields(
     if list_type == ListType::Any {
         vd.field_any_cmp("percent"); // prechecked
         vd.field_any_cmp("count"); // prechecked
+        #[cfg(feature = "vic3")]
+        if Game::is_vic3() {
+            // undocumented; these affect how the tooltip lists the scopes iterated over
+            vd.field_bool("list_scopes");
+            vd.field_bool("show_trigger_per_scope");
+        }
     } else {
         vd.ban_field("percent", || "`any_` lists");
         if caller != "while" {
@@ -505,6 +511,14 @@ pub fn validate_inside_iterator(
         if let Some(token) = vd.field_value("variable") {
             sc.replace_global_list_entry(token);
         }
+    } else if name == "key_in_variable_map"
+        || name == "key_in_local_variable_map"
+        || name == "key_in_global_variable_map"
+    {
+        // The variable maps are iterated by naming the map in `variable`
+        vd.req_field("variable");
+        vd.field_value("variable");
+        vd.ban_field("list", || format!("{listtype}_in_list"));
     } else {
         vd.ban_field("list", || format!("{listtype}_in_list"));
         vd.ban_field("variable", || {
@@ -512,6 +526,14 @@ pub fn validate_inside_iterator(
                 "`{listtype}_in_list`, `{listtype}_in_local_list`, or `{listtype}_in_global_list`"
             )
         });
+    }
+
+    #[cfg(feature = "vic3")]
+    if Game::is_vic3() && name == "container" {
+        vd.field_value("tag");
+        vd.field_list("tags");
+        // The parent can be any scope, including `this`
+        vd.field_target_ok_this("parent", sc, crate::scopes::Scopes::all_but_none());
     }
 
     #[cfg(feature = "hoi4")]
