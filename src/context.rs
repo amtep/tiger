@@ -1067,10 +1067,19 @@ impl ScopeContext {
     }
 
     #[cfg(feature = "vic3")]
+    /// Create the `ScopeContext` for the `multiplier` of an `add_modifier` effect.
+    ///
+    /// The multiplier inherits the named scopes of the block the effect is in, but its `this`
+    /// is replaced with the `root` of that block.
     pub fn get_multiplier_context(&self, key: &Token) -> Self {
         let scopes = self.resolve_root().0;
-        let mut sc = ScopeContext::new(scopes, key);
+        let mut sc = self.clone();
+        // `root` keeps its scope types, so any named scopes that refer to it stay valid.
         sc.root = ScopeEntry::Scope(scopes, Reason::MultiplierBug(key.clone()));
+        sc.scope_stack = vec![ScopeEntry::Rootref];
+        sc.prev_levels = 0;
+        sc.is_builder = false;
+        sc.is_unrooted = false;
         sc
     }
 
