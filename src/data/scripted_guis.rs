@@ -10,7 +10,7 @@ use crate::effect::validate_effect;
 use crate::everything::Everything;
 use crate::game::{Game, GameFlags};
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, err, warn};
+use crate::report::{ErrorKey, untidy, warn};
 use crate::scopes::Scopes;
 use crate::script_value::validate_non_dynamic_script_value;
 use crate::token::Token;
@@ -170,8 +170,10 @@ impl ScriptedGui {
                     if let Some(block) = block.get_field_block("effect") {
                         validate_effect(block, data, &mut sc, Tooltipped::No);
                     } else {
-                        err(ErrorKey::Gui)
+                        // This is valid; `Execute` silently does nothing without an effect.
+                        untidy(ErrorKey::Gui)
                             .msg(format!("scripted gui `{key}` has no effect block"))
+                            .info("Execute will do nothing")
                             .loc(&code.name)
                             .loc_msg(key, "scripted gui here")
                             .push();
