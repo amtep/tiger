@@ -106,9 +106,16 @@ const MAP_PAINTING_MODES: &[&str] = &[
     "technology_progress",
     "player_country",
     "interests",
+    "cold_effect",
+    "min_cold_effect",
+    "max_cold_effect",
+    "journal_entry_map_data",
+    "journal_entry_map_data_second",
+    "state_infamy",
+    "state_value",
 ];
 
-// LAST UPDATED VIC3 VERSION 1.7.1
+// LAST UPDATED VIC3 VERSION 1.15.3
 // Taken from gfx/map/map_modes/map_modes.txt
 const MAP_NAMES: &[&str] = &[
     "countries",
@@ -121,6 +128,7 @@ const MAP_NAMES: &[&str] = &[
     "strategic_regions",
     "theaters",
     "player",
+    "none",
 ];
 
 impl MapMode {
@@ -153,6 +161,7 @@ impl DbKind for MapMode {
         vd.field_bool("has_fog_of_war");
         vd.field_bool("show_occupation");
         vd.field_bool("show_formation_movement_arrows");
+        vd.field_bool("show_supply_route_arrows");
         vd.field_bool("is_visible");
         vd.field_bool("is_visible_to_countryless_observer");
         vd.field_item("gradient_border_settings", Item::GradientBorderSettings);
@@ -267,5 +276,85 @@ impl DbKind for MapNotificationType {
         vd.field_item("widget", Item::WidgetName);
         vd.field_integer("max_height");
         vd.field_item("sound", Item::Sound);
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct MapModeDefault {}
+
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Vic3, Item::MapModeDefault, MapModeDefault::add)
+}
+
+impl MapModeDefault {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::MapModeDefault, key, block, Box::new(Self {}));
+    }
+}
+
+impl DbKind for MapModeDefault {
+    fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
+        let mut vd = Validator::new(block, data);
+
+        vd.req_field("map_mode");
+        vd.field_item("map_mode", Item::MapMode);
+        vd.field_list_choice(
+            "map_mode_lists",
+            &[
+                "budget",
+                "buildings",
+                "country",
+                "goods",
+                "market",
+                "military",
+                "power_bloc",
+                "diplomacy",
+                "society",
+                "population",
+                "strategic_region",
+            ],
+        );
+        vd.field_list_choice(
+            "lens_tabs",
+            &[
+                "decrees",
+                "state_actions",
+                "development",
+                "agriculture",
+                "resources",
+                "urban",
+                "interests",
+                "diplomatic_plays",
+                "diplomatic_actions",
+                "diplomatic_overlord_actions",
+                "diplomatic_subjects_actions",
+                "treaty_articles",
+                "military",
+            ],
+        );
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct SeasonVfx {}
+
+inventory::submit! {
+    ItemLoader::Normal(GameFlags::Vic3, Item::SeasonVfx, SeasonVfx::add)
+}
+
+impl SeasonVfx {
+    pub fn add(db: &mut Db, key: Token, block: Block) {
+        db.add(Item::SeasonVfx, key, block, Box::new(Self {}));
+    }
+}
+
+impl DbKind for SeasonVfx {
+    fn validate(&self, _key: &Token, block: &Block, data: &Everything) {
+        let mut vd = Validator::new(block, data);
+
+        vd.req_field("locator");
+        vd.field_value("locator");
+        vd.req_field("entity");
+        vd.field_item("entity", Item::Entity);
     }
 }

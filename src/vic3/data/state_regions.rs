@@ -44,6 +44,8 @@ impl DbKind for StateRegion {
         }
 
         vd.field_integer("arable_land");
+        vd.field_numeric_range("min_cold_effect", 0.0..=1.0);
+        vd.field_numeric_range("max_cold_effect", 0.0..=1.0);
         vd.field_list_items("arable_resources", Item::BuildingType);
         vd.field_validated_block("capped_resources", |block, data| {
             let mut vd = Validator::new(block, data);
