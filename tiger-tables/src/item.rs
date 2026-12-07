@@ -474,6 +474,8 @@ pub enum Item {
 
     // Items specific to vic3
     #[cfg(feature = "vic3")] AcceptanceStatus,
+    #[cfg(feature = "vic3")] AiRegionalObjective,
+    #[cfg(feature = "vic3")] AiShipCategory,
     #[cfg(feature = "vic3")] AiStrategicRegionStanceType,
     #[cfg(feature = "vic3")] AirGraphics,
     #[cfg(feature = "vic3")] Alert,
@@ -523,6 +525,7 @@ pub enum Item {
     #[cfg(feature = "vic3")] GeographicRegion,
     #[cfg(feature = "vic3")] GeographicRegionShortKey,
     #[cfg(feature = "vic3")] Goods,
+    #[cfg(feature = "vic3")] Glossary,
     #[cfg(feature = "vic3")] GradientBorderSettings,
     #[cfg(feature = "vic3")] HarvestConditionType,
     #[cfg(feature = "vic3")] HeritageTrait,
@@ -538,6 +541,7 @@ pub enum Item {
     #[cfg(feature = "vic3")] Level,
     #[cfg(feature = "vic3")] LibertyDesireLevel,
     #[cfg(feature = "vic3")] MapLayer,
+    #[cfg(feature = "vic3")] MapModeDefault,
     #[cfg(feature = "vic3")] MapInteractionType,
     #[cfg(feature = "vic3")] MapNotificationType,
     #[cfg(feature = "vic3")] MediaAlias,
@@ -565,10 +569,12 @@ pub enum Item {
     #[cfg(feature = "vic3")] PrincipleGroup,
     #[cfg(feature = "vic3")] ProductionMethodGroup,
     #[cfg(feature = "vic3")] ProposalType,
+    #[cfg(feature = "vic3")] RegionalExilePool,
     #[cfg(feature = "vic3")] RelationsThreshold,
     #[cfg(feature = "vic3")] ScriptedButton,
     #[cfg(feature = "vic3")] ScriptedProgressBar,
     #[cfg(feature = "vic3")] ScriptedTest,
+    #[cfg(feature = "vic3")] SeasonVfx,
     #[cfg(feature = "vic3")] SecretGoal,
     #[cfg(feature = "vic3")] Skin,
     #[cfg(feature = "vic3")] ShipGroup,
@@ -1761,6 +1767,10 @@ impl Item {
             #[cfg(feature = "vic3")]
             Item::AcceptanceStatus => "common/acceptance_statuses/",
             #[cfg(feature = "vic3")]
+            Item::AiRegionalObjective => "common/ai_regional_objectives/",
+            #[cfg(feature = "vic3")]
+            Item::AiShipCategory => "common/ai_ship_categories/",
+            #[cfg(feature = "vic3")]
             Item::AiStrategicRegionStanceType => "common/ai_strategic_region_stance_types",
             #[cfg(feature = "vic3")]
             Item::AirGraphics => "gfx/map/air_graphics/",
@@ -1859,6 +1869,8 @@ impl Item {
             #[cfg(feature = "vic3")]
             Item::Goods => "common/goods/",
             #[cfg(feature = "vic3")]
+            Item::Glossary => "common/glossary/",
+            #[cfg(feature = "vic3")]
             // TODO: find out if different filenames are acceptable in this dir
             Item::GradientBorderSettings => "gfx/map/gradient_border_settings/",
             #[cfg(feature = "vic3")]
@@ -1889,6 +1901,8 @@ impl Item {
             Item::LibertyDesireLevel => "common/liberty_desire_levels/",
             #[cfg(feature = "vic3")]
             Item::MapLayer => "gfx/map/map_object_data/layers.txt",
+            #[cfg(feature = "vic3")]
+            Item::MapModeDefault => "common/map_mode_defaults/",
             #[cfg(feature = "vic3")]
             Item::MapInteractionType => "common/map_interaction_types/",
             #[cfg(feature = "vic3")]
@@ -1944,6 +1958,8 @@ impl Item {
             #[cfg(feature = "vic3")]
             Item::ProposalType => "common/proposal_types/",
             #[cfg(feature = "vic3")]
+            Item::RegionalExilePool => "common/regional_exile_pools/",
+            #[cfg(feature = "vic3")]
             Item::RelationsThreshold => "",
             #[cfg(feature = "vic3")]
             Item::ScriptedButton => "common/scripted_buttons/",
@@ -1951,6 +1967,8 @@ impl Item {
             Item::ScriptedProgressBar => "common/scripted_progress_bars/",
             #[cfg(feature = "vic3")]
             Item::ScriptedTest => "tools/scripted_tests/",
+            #[cfg(feature = "vic3")]
+            Item::SeasonVfx => "gfx/map/environment/season_vfx/",
             #[cfg(feature = "vic3")]
             Item::SecretGoal => "",
             #[cfg(feature = "vic3")]

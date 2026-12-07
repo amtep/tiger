@@ -425,6 +425,12 @@ pub fn validate_iterator_fields(
     if list_type == ListType::Any {
         vd.field_any_cmp("percent"); // prechecked
         vd.field_any_cmp("count"); // prechecked
+        #[cfg(feature = "vic3")]
+        if Game::is_vic3() {
+            // undocumented; these affect how the tooltip lists the scopes iterated over
+            vd.field_bool("list_scopes");
+            vd.field_bool("show_trigger_per_scope");
+        }
     } else {
         vd.ban_field("percent", || "`any_` lists");
         if caller != "while" {
@@ -524,7 +530,7 @@ pub fn validate_inside_iterator(
         if let Some(token) = vd.field_value("variable") {
             sc.replace_global_list_entry(token);
         }
-    } else if Game::is_ck3()
+    } else if (Game::is_ck3() || Game::is_vic3() || Game::is_eu5())
         && (name == "key_in_variable_map"
             || name == "key_in_local_variable_map"
             || name == "key_in_global_variable_map")
@@ -546,6 +552,13 @@ pub fn validate_inside_iterator(
                 )
             }
         });
+    }
+
+    #[cfg(feature = "vic3")]
+    if Game::is_vic3() && name == "container" {
+        vd.field_value("tag");
+        vd.field_list("tags");
+        vd.field_target("parent", sc, crate::scopes::Scopes::all_but_none());
     }
 
     #[cfg(feature = "hoi4")]
