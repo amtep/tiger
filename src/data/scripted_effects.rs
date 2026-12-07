@@ -8,7 +8,7 @@ use crate::everything::Everything;
 use crate::fileset::{FileEntry, FileHandler};
 #[cfg(feature = "hoi4")]
 use crate::game::Game;
-use crate::helpers::{BANNED_NAMES, TigerHashMap, limited_item_prefix_should_insert};
+use crate::helpers::{BANNED_NAMES, TigerHashMap, TigerHashSet, limited_item_prefix_should_insert};
 use crate::item::Item;
 use crate::lowercase::Lowercase;
 use crate::macros::{MACRO_MAP, MacroCache};
@@ -26,6 +26,8 @@ use crate::variables::Variables;
 #[derive(Debug, Default)]
 pub struct Effects {
     scope_overrides: TigerHashMap<&'static str, Scopes>,
+    /// Names listed in the `no_scope_inference` config block. Calls to these are not validated.
+    no_inference: TigerHashSet<&'static str>,
     effects: TigerHashMap<&'static str, Effect>,
 }
 
@@ -43,7 +45,11 @@ impl Effects {
             if block.source.is_some() {
                 MACRO_MAP.insert_or_get_loc(name.loc);
             }
-            self.effects.insert(name.as_str(), Effect::new(name, block, scope_override));
+            let no_inference = self.no_inference.contains(name.as_str());
+            let name_str = name.as_str();
+            let mut item = Effect::new(name, block, scope_override);
+            item.no_inference = no_inference;
+            self.effects.insert(name_str, item);
         }
     }
 
@@ -92,6 +98,11 @@ impl FileHandler<Block> for Effects {
                 self.scope_overrides.insert(key.as_str(), scopes);
             }
         }
+        if let Some(block) = config.get_field_block("no_scope_inference") {
+            for token in block.iter_values() {
+                self.no_inference.insert(token.as_str());
+            }
+        }
     }
 
     fn subpath(&self) -> PathBuf {
@@ -123,15 +134,18 @@ pub struct Effect {
     pub block: Block,
     cache: MacroCache<(ScopeContext, SpecialTokens, bool)>,
     scope_override: Option<Scopes>,
+    /// If set, calls to this effect are accepted without looking at its contents,
+    /// so that nothing is inferred from them about scopes or variable types.
+    no_inference: bool,
 }
 
 impl Effect {
     pub fn new(key: Token, block: Block, scope_override: Option<Scopes>) -> Self {
-        Self { key, block, cache: MacroCache::default(), scope_override }
+        Self { key, block, cache: MacroCache::default(), scope_override, no_inference: false }
     }
 
     pub fn validate(&self, data: &Everything) {
-        if self.block.source.is_none() {
+        if self.block.source.is_none() && !self.no_inference {
             let mut sc = ScopeContext::new_unrooted(Scopes::all(), &self.key);
             sc.set_strict_scopes(false);
             if self.scope_override.is_some() {
@@ -155,6 +169,9 @@ impl Effect {
         tooltipped: Tooltipped,
         special_tokens: &mut SpecialTokens,
     ) -> bool {
+        if self.no_inference {
+            return false;
+        }
         let mut has_tooltip = false;
         if !self.cached_compat(key, &[], tooltipped, sc, data, special_tokens, &mut has_tooltip) {
             let mut our_sc = ScopeContext::new_unrooted(Scopes::all(), &self.key);
@@ -223,6 +240,9 @@ impl Effect {
         tooltipped: Tooltipped,
         special_tokens: &mut SpecialTokens,
     ) -> bool {
+        if self.no_inference {
+            return false;
+        }
         let mut has_tooltip = false;
         // Every invocation is treated as different even if the args are the same,
         // because we want to point to the correct one when reporting errors.
