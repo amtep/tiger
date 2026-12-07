@@ -1341,7 +1341,11 @@ const MODIF_FLOW_TABLE: &[(ModifKinds, ModifKinds)] = &[
         // rather it's conditional based on where the modifier is being applied
         // with the exception of combat modifiers
         ModifKinds::Character,
-        ModifKinds::Character.union(ModifKinds::Battle).union(ModifKinds::UnitCombat),
+        ModifKinds::Character
+            .union(ModifKinds::Battle)
+            .union(ModifKinds::UnitCombat)
+            // Admirals pass ship modifiers on to their ships
+            .union(ModifKinds::Ship),
     ),
     (
         ModifKinds::Country,
@@ -1358,7 +1362,8 @@ const MODIF_FLOW_TABLE: &[(ModifKinds, ModifKinds)] = &[
             // From Building
             .union(ModifKinds::Goods)
             // From MilitaryFormation
-            .union(ModifKinds::Unit),
+            .union(ModifKinds::Unit)
+            .union(ModifKinds::Ship),
         // Confirmed, not Characters
     ),
     (
@@ -1402,6 +1407,7 @@ const MODIF_FLOW_TABLE: &[(ModifKinds, ModifKinds)] = &[
         ModifKinds::MilitaryFormation
             // Direct nodes
             .union(ModifKinds::Unit)
+            .union(ModifKinds::Ship)
             .union(ModifKinds::Character),
         // Confirmed, not Battle
     ),
