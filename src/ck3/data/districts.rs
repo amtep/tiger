@@ -31,7 +31,8 @@ impl DistrictType {
         db.add(Item::DistrictType, key, block, Box::new(Self::default()));
     }
 
-    /// Store each district's buildings, so that `has_building` needn't follow the building lines
+    /// Store the buildings of each district's lines as its properties, so that checks needn't
+    /// follow the building lines
     pub fn finalize(db: &mut Db) {
         let mut buildings = Vec::new();
         for (key, block) in db.iter_key_block(Item::DistrictType) {
@@ -57,12 +58,6 @@ impl DistrictType {
     /// The `type` of a district, with the docs' default
     pub fn kind(block: &Block) -> &str {
         block.get_field_value("type").map_or("regular", Token::as_str)
-    }
-
-    /// Whether `building` is in the line of the district's primary building or of one of its
-    /// buildings
-    pub fn has_building(district: &str, building: &str, data: &Everything) -> bool {
-        data.database.has_property(Item::DistrictType, district, building, data)
     }
 
     pub fn validate_all(db: &Db, _data: &Everything) {

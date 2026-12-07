@@ -244,11 +244,17 @@ fn validate_district(vd: &mut Validator, block: &Block, kinds: &[&str]) {
     vd.field_validated_list("buildings", |token, data| {
         data.verify_exists(Item::Building, token);
         // Tested in game (1.21.1): history builds a building of another district without an error,
-        // into a district whose building lines don't offer it
+        // into a district whose building lines don't offer it. A district's properties are the
+        // buildings of its lines.
         if let Some(district) = block.get_field_value("type")
             && data.item_exists(Item::DistrictType, district.as_str())
             && data.item_exists(Item::Building, token.as_str())
-            && !DistrictType::has_building(district.as_str(), token.as_str(), data)
+            && !data.database.has_property(
+                Item::DistrictType,
+                district.as_str(),
+                token.as_str(),
+                data,
+            )
         {
             let msg = format!("{token} is not a building of {district}");
             err(ErrorKey::Validation).msg(msg).loc(token).loc_msg(district, "district").push();
