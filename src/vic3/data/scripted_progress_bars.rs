@@ -68,7 +68,14 @@ impl DbKind for ScriptedProgressBar {
         vd.field_item("right_icon", Item::File);
 
         for field in &["weekly_progress", "monthly_progress", "yearly_progress"] {
-            vd.field_script_value_rooted(field, Scopes::Country);
+            vd.field_script_value_builder(field, |key| {
+                // The root is the journal entry's country, or nothing if the journal entry
+                // is contextless.
+                let mut sc = ScopeContext::new(Scopes::Country | Scopes::None, key);
+                sc.define_name("journal_entry", Scopes::JournalEntry, key);
+                sc.define_name("target", Scopes::all(), key);
+                sc
+            });
         }
     }
 }
