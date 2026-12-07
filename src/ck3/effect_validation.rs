@@ -3065,6 +3065,7 @@ pub fn validate_great_district(
     sc: &mut ScopeContext,
     _tooltipped: Tooltipped,
 ) {
+    // The game binary: "District type '%s' is not a great district".
     validate_district_of_type(vd, Some(sc), "great_district");
 }
 
@@ -3098,6 +3099,7 @@ pub fn validate_duchy_capital_district(
     sc: &mut ScopeContext,
     _tooltipped: Tooltipped,
 ) {
+    // The game binary: "District type '%s' is not a duchy capital district"
     validate_district_of_type(vd, Some(sc), "duchy_capital");
 }
 
