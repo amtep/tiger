@@ -55,6 +55,7 @@ impl DbKind for CombatUnit {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, ModifKinds::MilitaryFormation, vd);
         });
+        vd.field_trigger_rooted("can_build", Tooltipped::Yes, Scopes::Country);
         vd.field_trigger_rooted("can_build_conscript", Tooltipped::No, Scopes::Country);
         vd.multi_field_list_items("unlocking_technologies", Item::Technology);
         let mut seen_unconditional = None;
