@@ -1659,10 +1659,9 @@ fn scope_type_from_name(mut name: &str) -> Option<Scopes> {
     #[cfg(feature = "jomini")]
     if let Some(real_name) = name.strip_prefix("scope:") {
         name = real_name;
-    } else if let Some(real_name) = name.strip_prefix("local_var:") {
-        name = real_name;
     } else {
-        return None;
+        let real_name = name.strip_prefix("local_var:")?;
+        name = real_name;
     }
 
     #[cfg(feature = "ck3")]

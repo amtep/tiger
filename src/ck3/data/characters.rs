@@ -644,7 +644,7 @@ impl Character {
 
         if self.key.as_str().contains('.') {
             let msg =
-                format!("`character:{}` will not work because of the dot in the id", &self.key);
+                format!("`character:{}` will not work because of the dot in the id", self.key);
             let info = "script code will not be able to refer to this character";
             warn(ErrorKey::CharacterId).msg(msg).info(info).loc(&self.key).push();
         }
