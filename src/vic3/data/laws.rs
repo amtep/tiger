@@ -167,8 +167,14 @@ impl DbKind for LawGroup {
         vd.field_integer("base_enactment_days");
         vd.field_numeric("enactment_approval_mult");
 
-        vd.replaced_field("progressive_movement_chance", "regime_change_min_progressiveness_difference");
-        vd.replaced_field("regressive_movement_chance", "regime_change_min_progressiveness_difference");
+        vd.replaced_field(
+            "progressive_movement_chance",
+            "regime_change_min_progressiveness_difference",
+        );
+        vd.replaced_field(
+            "regressive_movement_chance",
+            "regime_change_min_progressiveness_difference",
+        );
         vd.field_numeric("regime_change_min_progressiveness_difference");
 
         vd.field_trigger_rooted("change_allowed_trigger", Tooltipped::Yes, Scopes::Country);

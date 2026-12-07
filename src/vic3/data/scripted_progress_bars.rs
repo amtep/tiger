@@ -23,11 +23,7 @@ impl ScriptedProgressBar {
     }
 }
 
-const BAR_TYPES: &[&str] = &[
-    "default",
-    "default_green",
-    "default_bad",
-];
+const BAR_TYPES: &[&str] = &["default", "default_green", "default_bad"];
 
 impl DbKind for ScriptedProgressBar {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
@@ -47,9 +43,15 @@ impl DbKind for ScriptedProgressBar {
         vd.field_script_value_no_breakdown_rooted("min_value", Scopes::JournalEntry);
         vd.field_script_value_no_breakdown_rooted("max_value", Scopes::JournalEntry);
 
-        vd.replaced_field("double_sided_gold", "double sided bars are now defined via custom looks");
+        vd.replaced_field(
+            "double_sided_gold",
+            "double sided bars are now defined via custom looks",
+        );
         vd.replaced_field("double_sided_bad", "double sided bars are now defined via custom looks");
-        vd.replaced_field("double_sided_two_spains", "double sided bars are now defined via custom looks");
+        vd.replaced_field(
+            "double_sided_two_spains",
+            "double sided bars are now defined via custom looks",
+        );
 
         // The ready-made looks. These are optional since 1.15; a custom look can be defined instead.
         for field in BAR_TYPES {
