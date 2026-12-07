@@ -140,6 +140,12 @@ impl Events {
         self.namespaces.contains(key)
     }
 
+    /// Returns whether any event has this (free text) `category`.
+    #[cfg(feature = "vic3")]
+    pub fn category_exists(&self, key: &str) -> bool {
+        self.events.values().any(|event| event.block.field_value_is("category", key))
+    }
+
     pub fn iter_namespace_keys(&self) -> impl Iterator<Item = &Token> {
         self.namespaces.iter()
     }

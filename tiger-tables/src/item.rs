@@ -1801,7 +1801,7 @@ impl Item {
             #[cfg(feature = "vic3")]
             Item::DynamicTreatyName => "common/dynamic_treaty_names/",
             #[cfg(feature = "vic3")]
-            Item::EventCategory => "",
+            Item::EventCategory => "events/",
             #[cfg(feature = "vic3")]
             Item::FlagDefinition => "common/flag_definitions/",
             #[cfg(feature = "vic3")]

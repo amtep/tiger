@@ -973,7 +973,8 @@ impl Everything {
             Item::CountryTier => COUNTRY_TIERS.contains(&key),
             Item::DlcFeature => DLC_FEATURES_VIC3.contains(&key),
             Item::Event => self.events.exists(key),
-            Item::EventCategory => EVENT_CATEGORIES.contains(&key),
+            // Event categories are free text; one exists if any event uses it.
+            Item::EventCategory => self.events.category_exists(key),
             Item::EventNamespace => self.events.namespace_exists(key),
             Item::GeneAttribute => self.assets.attribute_exists(key),
             Item::InfamyThreshold => INFAMY_THRESHOLDS.contains(&key),

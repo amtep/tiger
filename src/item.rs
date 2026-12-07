@@ -117,7 +117,8 @@ impl ItemExt for Item {
             | Item::UnitGfx => Severity::Warning,
 
             #[cfg(feature = "vic3")]
-            Item::MapLayer
+            Item::EventCategory
+            | Item::MapLayer
             | Item::ModifierTypeDefinition
             | Item::TerrainManipulator
             | Item::TerrainMask

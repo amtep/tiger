@@ -15,7 +15,6 @@ use crate::validate::{
     ListType, validate_ai_chance, validate_duration, validate_modifiers_with_base,
 };
 use crate::validator::Validator;
-use crate::vic3::tables::misc::EVENT_CATEGORIES;
 
 const EVENT_TYPES: &[&str] = &["character_event", "country_event", "state_event"];
 
@@ -41,8 +40,8 @@ pub fn validate_event(event: &Event, data: &Everything, sc: &mut ScopeContext) {
     // TODO: should character_event always be hidden?
     vd.field_choice("type", EVENT_TYPES);
 
-    // TODO: what is this for and what else can it be?
-    vd.field_choice("category", EVENT_CATEGORIES);
+    // The category is free text. Vanilla uses `enactment` and `revolution`.
+    vd.field_value("category");
 
     vd.field_bool("is_popup");
     vd.field_bool("orphan");
