@@ -201,7 +201,8 @@ impl Asset {
         vd.field_numeric("scale");
         vd.field_numeric("cull_distance");
         if Game::is_ck3() {
-            vd.field_choice("streaming", &["Never"]); // undocumented
+            // undocumented. TODO: verify `persistent`, which only 1.21 vanilla uses (3 times)
+            vd.field_choice("streaming", &["Never", "persistent"]);
         }
 
         vd.multi_field_validated_block("lod_percentages", |block, data| {
@@ -374,6 +375,8 @@ impl Asset {
         });
         vd.multi_field_validated_block("attach", |block, data| {
             let mut vd = Validator::new(block, data);
+            // undocumented. The attachment's name, which `propagate_state` uses
+            vd.field_value("name");
             vd.unknown_value_fields(|_, token| {
                 // TODO: what are the keys here?
                 data.verify_exists(Item::Asset, token);

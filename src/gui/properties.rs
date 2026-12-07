@@ -7,7 +7,7 @@ use thiserror::Error;
 
 #[cfg(doc)]
 use crate::datatype::Datatype;
-use crate::game::GameFlags;
+use crate::game::{Game, GameFlags};
 use crate::gui::BuiltinWidget;
 #[cfg(doc)]
 use crate::gui::GuiBlock;
@@ -22,6 +22,8 @@ use WidgetProperty::*;
 pub enum GuiValidation {
     /// Accept any value; we don't know.
     UncheckedValue,
+    /// Accept any block; we don't know its contents.
+    UncheckedBlock,
     /// A datatype expression; we don't know the specific type.
     DatatypeExpr,
     /// A datatype expression that ends with a promote. Can be any type.
@@ -648,6 +650,9 @@ impl GuiValidation {
             drag_drop_id => UncheckedValue, // TODO what are the options?
             dragdropargs => RawText,
             dragdropid => RawText,
+            // TODO: validate the contents of the blocks. Vic3 vanilla uses blocks too, so extend
+            // this to Vic3; check EU5.
+            draggable_behavior | drop_target if Game::is_ck3() => UncheckedBlock,
             draggable_behavior => UncheckedValue, // TODO
             draggable_by => MouseButtonSet(&["left", "right", "middle"]),
             drop_target => UncheckedValue, // TODO
@@ -1084,11 +1089,11 @@ impl WidgetProperty {
             | tooltip_visible
             | tooltip_when_disabled
             | wrap_basedon => GameFlags::Ck3,
-            max_height | min_height | video | wrap_count => {
+            draggable_behavior | drop_target | max_height | min_height | video | wrap_count => {
                 GameFlags::Ck3 | GameFlags::Vic3 | GameFlags::Eu5
             }
 
-            draggable_behavior | drop_target | onctrl => GameFlags::Vic3 | GameFlags::Eu5,
+            onctrl => GameFlags::Vic3 | GameFlags::Eu5,
 
             frame_tier | ondatacontextchanged | dragdropid | dragdropargs | forcedown | url
             | onleave_signal | onenter_signal => GameFlags::Imperator,

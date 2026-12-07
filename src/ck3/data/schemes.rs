@@ -82,13 +82,20 @@ impl DbKind for Scheme {
 
         vd.req_field("desc");
         vd.field_validated_sc("desc", &mut sc, validate_desc);
-        vd.req_field("success_desc");
+        // The docs don't mark it required, and the GUI checks `HasSuccessDesc`. It's shown in the
+        // window for starting a scheme on a target, and the vanilla schemes that target nothing
+        // have none.
+        if !block.field_value_is("target_type", "nothing") {
+            vd.req_field("success_desc");
+        }
         vd.field_validated_sc("success_desc", &mut sc, validate_desc);
         vd.field_validated_sc("discovery_desc", &mut sc, validate_desc);
 
         vd.field_item("skill", Item::Skill);
 
-        vd.field_choice("category", &["personal", "contract", "hostile", "political"]);
+        // `trade` is missing from _schemes.info, but the docs of `is_scheme_category` list it, and
+        // the 1.21 modifiers log has its category modifiers, e.g. `trade_scheme_phase_duration_add`
+        vd.field_choice("category", &["personal", "contract", "hostile", "political", "trade"]);
         vd.req_field("target_type");
         vd.field_choice("target_type", &["character", "title", "culture", "faith", "nothing"]);
 
@@ -183,6 +190,8 @@ impl DbKind for Scheme {
             "on_monthly",
             "on_semiyearly",
             "on_invalidated",
+            // undocumented
+            "on_push_for_advantages",
         ] {
             vd.field_effect_builder(field, Tooltipped::No, |key| {
                 let extra = &[("scheme", Scopes::Scheme), ("artifact", Scopes::Artifact)];

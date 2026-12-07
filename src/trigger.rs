@@ -23,7 +23,7 @@ use crate::hoi4::effect_validation::validate_flag_name;
 use crate::hoi4::variables::validate_variable;
 use crate::item::Item;
 use crate::lowercase::Lowercase;
-#[cfg(any(feature = "vic3", feature = "imperator"))]
+#[cfg(any(feature = "ck3", feature = "vic3", feature = "imperator"))]
 use crate::modif::verify_modif_exists;
 use crate::report::{ErrorKey, Severity, err, fatal, tips, warn};
 use crate::scopes::{
@@ -1132,6 +1132,20 @@ fn match_trigger_bv(
                         crate::report::report(ErrorKey::Validation, sev).msg(msg).loc(token).push();
                     }
                 }
+            } else if name.is("modifier_value") {
+                // The docs: "Checks the current value of the given modifier type on the scoped
+                // character."
+                #[cfg(feature = "ck3")]
+                if let Some(block) = bv.expect_block() {
+                    let fields =
+                        &[("type", Trigger::UncheckedValue), ("+value", Trigger::CompareValue)];
+                    side_effects |=
+                        match_trigger_fields(fields, block, data, sc, tooltipped, negated, max_sev);
+                    if let Some(token) = block.get_field_value("type") {
+                        let kinds = crate::ck3::modif::ModifKinds::Character;
+                        verify_modif_exists(token, data, kinds, Severity::Warning.at_most(max_sev));
+                    }
+                }
             } else if name.is("save_temporary_opinion_value_as") {
                 if let Some(block) = bv.expect_block() {
                     let mut vd = Validator::new(block, data);
@@ -1774,10 +1788,18 @@ fn validate_argument_internal(
                 validate_argument_internal(&arg, *spec, data, sc);
             }
         }
-        #[cfg(any(feature = "vic3", feature = "imperator", feature = "eu5"))]
+        #[cfg(any(feature = "ck3", feature = "vic3", feature = "imperator", feature = "eu5"))]
         ArgumentValue::Modif => {
             // TODO: deduce the ModifKinds from the `this` scope
             match Game::game() {
+                // Its only user, modifier_value, takes a modifier of the scoped character
+                #[cfg(feature = "ck3")]
+                Game::Ck3 => verify_modif_exists(
+                    arg,
+                    data,
+                    crate::ck3::modif::ModifKinds::Character,
+                    Severity::Warning,
+                ),
                 #[cfg(feature = "vic3")]
                 Game::Vic3 => verify_modif_exists(
                     arg,

@@ -413,16 +413,25 @@ impl Block {
     /// History fields are ones that have a date as the key, like `900.1.1 = { ... }`.
     #[allow(dead_code)] // Not used by all games
     pub fn get_field_at_date(&self, name: &str, date: Date) -> Option<&BV> {
+        self.get_field_at_date_any(&[name], date)
+    }
+
+    /// Like [`Block::get_field_at_date`], for a field that has several names, such as a field and
+    /// its alias. Within one entry, the last of them counts.
+    pub fn get_field_at_date_any(&self, names: &[&str], date: Date) -> Option<&BV> {
+        let is_name = |key: &Token| names.iter().any(|name| key.is(name));
         let mut found_date: Option<Date> = None;
         let mut found: Option<&BV> = None;
 
         for Field(key, _, bv) in self.iter_fields() {
-            if key.is(name) && found_date.is_none() {
+            if is_name(key) && found_date.is_none() {
                 found = Some(bv);
             } else if let Ok(isdate) = Date::try_from(key)
                 && isdate <= date
                 && (found_date.is_none() || found_date.unwrap() < isdate)
-                && let Some(value) = bv.get_block().and_then(|b| b.get_field(name))
+                && let Some(value) = bv.get_block().and_then(|b| {
+                    b.iter_fields().filter(|field| is_name(&field.0)).last().map(|field| &field.2)
+                })
             {
                 found_date = Some(isdate);
                 found = Some(value);

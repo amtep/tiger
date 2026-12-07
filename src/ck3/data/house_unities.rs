@@ -41,6 +41,9 @@ impl DbKind for HouseUnity {
         vd.req_field("default_value");
         vd.field_integer("default_value");
         vd.field_integer("min_value");
+        // undocumented, but vanilla sets it in every house unity, and the 1.21 GUI shows it
+        // with HouseUnityType.GetIcon
+        vd.field_item("icon", Item::File);
 
         vd.unknown_block_fields(|token, block| {
             validate_stage(token, block, data);
@@ -61,20 +64,23 @@ fn validate_stage(key: &Token, block: &Block, data: &Everything) {
     let icon = vd.field_value("icon").unwrap_or(key);
     data.verify_icon("NGameIcons|HOUSE_UNITY_STAGE_ICON_PATH", icon, ".dds");
 
+    // The progress bar and background are named after the icon too: vanilla 1.21 has them for
+    // the icons of the stages that set one, and not for those stages' keys
+
     // progress bar
     if let Some(progress_bar_path) =
         data.get_defined_string_warn(key, "NGameIcons|HOUSE_UNITY_STAGE_PROGRESS_BAR_PATH")
     {
-        let pathname = format!("{progress_bar_path}/{key}.dds");
-        data.verify_exists_implied(Item::File, &pathname, key);
+        let pathname = format!("{progress_bar_path}/{icon}.dds");
+        data.verify_exists_implied(Item::File, &pathname, icon);
     }
 
     // background
     if let Some(background_path) =
         data.get_defined_string_warn(key, "NGameIcons|HOUSE_UNITY_STAGE_BACKGROUND_PATH")
     {
-        let pathname = format!("{background_path}/{key}.dds");
-        data.verify_exists_implied(Item::File, &pathname, key);
+        let pathname = format!("{background_path}/{icon}.dds");
+        data.verify_exists_implied(Item::File, &pathname, icon);
     }
 
     vd.field_validated_block("parameters", |block, data| {

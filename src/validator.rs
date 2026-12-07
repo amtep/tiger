@@ -762,9 +762,17 @@ impl<'a> Validator<'a> {
                     if let (Some(low), Some(high)) = (low.as_ref(), high.as_ref()) {
                         msg = format!("should be between {low} and {high}");
                     } else if let Some(low) = low {
-                        msg = format!("should be at least {low}");
+                        if let Bound::Excluded(_) = range.start_bound() {
+                            msg = format!("should be more than {low}");
+                        } else {
+                            msg = format!("should be at least {low}");
+                        }
                     } else if let Some(high) = high {
-                        msg = format!("should be at most {high}");
+                        if let Bound::Excluded(_) = range.end_bound() {
+                            msg = format!("should be less than {high}");
+                        } else {
+                            msg = format!("should be at most {high}");
+                        }
                     } else {
                         unreachable!(); // could not have failed the contains check
                     }

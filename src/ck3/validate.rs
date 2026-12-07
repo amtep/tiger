@@ -1,12 +1,15 @@
 //! Validation functions that are useful for more than one data module in ck3.
 
 use crate::block::{BV, Block};
+use crate::ck3::modif::ModifKinds;
 use crate::ck3::tables::misc::AI_TARGETS;
 use crate::context::ScopeContext;
 use crate::desc::validate_desc;
 use crate::everything::Everything;
+use crate::helpers::{TigerHashMap, TigerHashSet};
 use crate::item::Item;
-use crate::report::{ErrorKey, err, fatal, warn};
+use crate::modif::validate_modifs;
+use crate::report::{ErrorKey, err, fatal, untidy, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -301,6 +304,18 @@ pub fn validate_portrait_modifier_overrides(block: &Block, data: &Everything) {
     });
 }
 
+/// The `accessory_variation_override` of a portrait override: colors as `{ R G B A }` blocks
+pub fn validate_accessory_variation_override(block: &Block, data: &Everything) {
+    let mut vd = Validator::new(block, data);
+    vd.field_validated_block("colors", |block, data| {
+        let mut vd = Validator::new(block, data);
+        for block in vd.blocks() {
+            let mut vd = Validator::new(block, data);
+            vd.req_tokens_precise_numbers_exactly(4);
+        }
+    });
+}
+
 pub fn validate_quick_trigger(block: &Block, data: &Everything) {
     let mut vd = Validator::new(block, data);
 
@@ -327,5 +342,71 @@ pub fn validate_ai_targets(block: &Block, data: &Everything) {
     }
     if !found {
         vd.ban_field("parameter", || "`ai_recipients = situation_participant_group`");
+    }
+}
+
+/// A modifier block that applies when a parameter is present, or absent with `not_parameter`.
+pub fn validate_param_modifier(block: &Block, data: &Everything, itype: Item, kinds: ModifKinds) {
+    let mut vd = Validator::new(block, data);
+    vd.req_field_one_of(&["parameter", "not_parameter"]);
+    vd.field_item("parameter", itype);
+    vd.field_item("not_parameter", itype);
+    validate_modifs(block, data, kinds, vd);
+}
+
+/// Report a value that two items name in their `field`, pointing at the later one. `items` must
+/// be in load order.
+pub fn validate_unique_primary(items: &[(&Token, &Block)], field: &str, what: &str, owners: &str) {
+    let mut primary: TigerHashMap<&str, &Token> = TigerHashMap::default();
+    for (_, block) in items {
+        if let Some(value) = block.get_field_value(field) {
+            if let Some(&other) = primary.get(value.as_str()) {
+                let msg = format!("{value} is the primary {what} of two {owners}");
+                err(ErrorKey::Conflict).msg(msg).loc(value).loc_msg(other, "other one").push();
+            } else {
+                primary.insert(value.as_str(), value);
+            }
+        }
+    }
+}
+
+/// Report repeats in the `list` field, and the value of the `primary` field if it's in the list.
+pub fn validate_primary_and_list(block: &Block, primary: &str, list: &str, what: &str) {
+    if let Some(items) = block.get_field_block(list) {
+        let primary = block.get_field_value(primary);
+        let mut seen: TigerHashSet<&Token> = TigerHashSet::default();
+        for token in items.iter_values() {
+            if let Some(&other) = seen.get(token) {
+                let msg = format!("{what} {token} is listed twice");
+                untidy(ErrorKey::DuplicateItem)
+                    .msg(msg)
+                    .loc(token)
+                    .loc_msg(other, "first one")
+                    .push();
+            } else {
+                seen.insert(token);
+            }
+            if let Some(primary) = primary
+                && primary == token
+            {
+                let msg = format!("{token} is the primary {what} and in `{list}`");
+                err(ErrorKey::Validation).msg(msg).loc(token).loc_msg(primary, "primary").push();
+            }
+        }
+    }
+}
+
+/// Each breakpoint must be a number higher than the previous one
+pub fn validate_aptitude_breakpoints(block: &Block, data: &Everything) {
+    let mut vd = Validator::new(block, data);
+    let mut prev = None;
+    for token in vd.values() {
+        if let Some(value) = token.expect_number() {
+            if prev.is_some_and(|prev| value <= prev) {
+                let msg = "each breakpoint must be higher than the previous one";
+                err(ErrorKey::Validation).msg(msg).loc(token).push();
+            }
+            prev = Some(value);
+        }
     }
 }
