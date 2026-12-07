@@ -105,10 +105,6 @@ impl ScriptedGui {
                     warn(ErrorKey::Gui).msg("expected GuiScope").loc(&chain.codes[0].name).push();
                     return;
                 }
-                if !chain.codes[1].name.is("SetRoot") {
-                    warn(ErrorKey::Gui).msg("expected SetRoot").loc(&chain.codes[1].name).push();
-                    return;
-                }
                 if chain.codes[1].arguments.len() != 1 {
                     // The caller already warns about this
                     return;
