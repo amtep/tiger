@@ -40,7 +40,7 @@ static ITERATOR_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Scopes)>> = La
     hash
 });
 
-/// LAST UPDATED VIC3 VERSION 1.12.0
+/// LAST UPDATED VIC3 VERSION 1.15.3
 /// See `effects.log` from the game data dumps
 /// These are the list iterators. Every entry represents
 /// a every_, ordered_, random_, and any_ version.
@@ -64,6 +64,7 @@ const ITERATOR: &[(Scopes, &str, Scopes)] = &[
         Scopes::NewCombatUnit,
     ),
     (Scopes::Country, "company", Scopes::Company),
+    (Scopes::None, "container", Scopes::Container),
     (Scopes::None, "country", Scopes::Country),
     (Scopes::Country, "country_strategic_region", Scopes::StrategicRegion),
     (Scopes::None, "decentralized_country", Scopes::Country),
@@ -117,10 +118,15 @@ const ITERATOR: &[(Scopes, &str, Scopes)] = &[
     (Scopes::Country, "potential_party", Scopes::Party),
     (Scopes::None, "power_bloc", Scopes::PowerBloc),
     (Scopes::PowerBloc, "power_bloc_member", Scopes::Country),
-    (Scopes::InterestGroup, "preferred_law", Scopes::Law),
+    (
+        Scopes::Character.union(Scopes::InterestGroup).union(Scopes::PoliticalMovement),
+        "preferred_law",
+        Scopes::Law,
+    ),
     (Scopes::Country.union(Scopes::CountryDefinition), "primary_culture", Scopes::Culture),
     // TODO: verify. The docs have State and Province reversed.
     (Scopes::State, "province", Scopes::Province),
+    (Scopes::Country, "releasable_state", Scopes::State),
     (Scopes::Country, "rival_country", Scopes::Country),
     (Scopes::Country, "rivaling_country", Scopes::Country),
     // TODO: Scopes::Front is in the docs but doesn't make sense for admirals
@@ -195,11 +201,17 @@ const ITERATOR: &[(Scopes, &str, Scopes)] = &[
         Scopes::Pop,
     ),
     (Scopes::Company, "scope_regional_hqs", Scopes::Building),
+    (
+        Scopes::Country.union(Scopes::StrategicRegion),
+        "scope_regional_objective",
+        Scopes::AiRegionalObjective,
+    ),
     (Scopes::Country.union(Scopes::MilitaryFormation), "scope_ship", Scopes::Ship),
     (
         Scopes::Country
             .union(Scopes::Front)
             .union(Scopes::StateRegion)
+            .union(Scopes::Strait)
             .union(Scopes::StrategicRegion)
             .union(Scopes::Theater),
         "scope_state",
