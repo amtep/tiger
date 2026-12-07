@@ -46,6 +46,8 @@ pub fn validate_event(event: &Event, data: &Everything, sc: &mut ScopeContext) {
 
     vd.field_bool("is_popup");
     vd.field_bool("orphan");
+    vd.field_bool("fire_only_once");
+    vd.field_bool("fire_only_once_globally");
     vd.field_bool("hidden");
     let hidden = event.block.field_value_is("hidden", "yes");
     if hidden {
@@ -53,7 +55,16 @@ pub fn validate_event(event: &Event, data: &Everything, sc: &mut ScopeContext) {
         tooltipped = Tooltipped::No;
     }
 
-    vd.field_item("dlc", Item::Dlc);
+    // `dlc` can be a single DLC or a list of them
+    vd.field_validated("dlc", |bv, data| match bv {
+        BV::Value(token) => data.verify_exists(Item::Dlc, token),
+        BV::Block(block) => {
+            let mut vd = Validator::new(block, data);
+            for token in vd.values() {
+                data.verify_exists(Item::Dlc, token);
+            }
+        }
+    });
 
     vd.field_trigger("trigger", Tooltipped::No, sc);
     vd.field_validated_block_sc("weight_multiplier", sc, validate_modifiers_with_base);
