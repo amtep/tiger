@@ -376,6 +376,24 @@ pub fn validate_property(
     }
 }
 
+/// Get the scripted gui name from a `datacontext = "[GetScriptedGui('name')]"` field, if the
+/// field is of that form.
+pub fn sgui_name_from_datacontext(bv: &BV) -> Option<Token> {
+    let value = bv.get_value()?;
+    if !value.starts_with("[") || !value.as_str().contains("GetScriptedGui") {
+        return None;
+    }
+    if let LocaValue::Code(chain, _) = ValueParser::new(vec![value]).parse()
+        && chain.codes.len() == 1
+        && let Some(code) = chain.codes.first()
+        && code.name.is("GetScriptedGui")
+        && let Some(CodeArg::Literal(name)) = code.arguments.first()
+    {
+        return Some(name.clone());
+    }
+    None
+}
+
 pub fn validate_datatype_field(
     dtype: Datatype,
     key: &Token,
@@ -391,16 +409,6 @@ pub fn validate_datatype_field(
             match loca_value {
                 // TODO: validate format
                 LocaValue::Code(chain, format) => {
-                    if key.is("datacontext")
-                        && chain.codes.len() == 1
-                        && let Some(code) = chain.codes.first()
-                        && code.name.is("GetScriptedGui")
-                    {
-                        // Get the name from GetScriptedGui('name')
-                        if let Some(CodeArg::Literal(name)) = code.arguments.first() {
-                            dc.set_sgui_name(name.clone());
-                        }
-                    }
                     validate_datatypes(
                         &chain,
                         data,
