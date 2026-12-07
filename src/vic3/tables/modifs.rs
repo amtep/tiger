@@ -15,6 +15,14 @@ use crate::vic3::modif::ModifKinds;
 pub fn lookup_modif(name: &Token, data: &Everything, warn: Option<Severity>) -> Option<ModifKinds> {
     let name_lc = Lowercase::new(name.as_str());
 
+    // A modifier type marked `script_only` has no associated engine modifier, so its name
+    // should not be matched against the patterns for the engine's generated modifiers.
+    if let Some((_, block)) = data.get_key_block(Item::ModifierTypeDefinition, name_lc.as_str())
+        && block.field_value_is("script_only", "yes")
+    {
+        return Some(lookup_modif_prefix(name));
+    }
+
     let kind = lookup_engine_modif(name, &name_lc, data, warn);
 
     // The Item::ModifierType must exist
