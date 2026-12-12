@@ -391,7 +391,7 @@ pub fn validate_create_character(
         && !data.item_exists(Item::CharacterRole, role.as_str())
         && !data.item_exists(Item::CharacterArchetype, role.as_str())
     {
-        let msg = "`{role}` not found as character role or character archetype";
+        let msg = format!("`{role}` not found as character role or character archetype");
         err(ErrorKey::MissingItem).msg(msg).loc(role).push();
     }
     vd.field_validated_value("female", |_, mut vd| {
@@ -1286,7 +1286,7 @@ pub fn validate_career_length(
         if !data.item_exists(Item::CharacterRole, role.as_str())
             && !data.item_exists(Item::CharacterArchetype, role.as_str())
         {
-            let msg = "`{role}` not found as character role or character archetype";
+            let msg = format!("`{role}` not found as character role or character archetype");
             err(ErrorKey::MissingItem).msg(msg).loc(role).push();
         }
     }
@@ -1305,7 +1305,7 @@ pub fn validate_add_character_role(
     if !vvd.data().item_exists(Item::CharacterRole, role.as_str())
         && !vvd.data().item_exists(Item::CharacterArchetype, role.as_str())
     {
-        let msg = "`{role}` not found as character role or character archetype";
+        let msg = format!("`{role}` not found as character role or character archetype");
         err(ErrorKey::MissingItem).msg(msg).loc(role).push();
     }
     vvd.accept();
@@ -1340,7 +1340,7 @@ pub fn validate_replace_character_roles(
             if !data.item_exists(Item::CharacterRole, role.as_str())
                 && !data.item_exists(Item::CharacterArchetype, role.as_str())
             {
-                let msg = "`{role}` not found as character role or character archetype";
+                let msg = format!("`{role}` not found as character role or character archetype");
                 err(ErrorKey::MissingItem).msg(msg).loc(role).push();
             }
         });
