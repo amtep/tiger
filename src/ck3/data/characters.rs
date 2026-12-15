@@ -9,7 +9,9 @@ use atomic_enum::atomic_enum;
 
 use crate::block::{BV, Block, Comparator, Eq::*, Field};
 use crate::ck3::data::houses::House;
-use crate::ck3::validate::validate_portrait_modifier_overrides;
+use crate::ck3::validate::{
+    validate_accessory_variation_override, validate_portrait_modifier_overrides,
+};
 use crate::context::ScopeContext;
 use crate::date::Date;
 use crate::effect::{validate_effect, validate_effect_field};
@@ -360,7 +362,8 @@ impl Character {
     }
 
     pub fn get_faith(&self, date: Date) -> Option<&Token> {
-        self.block.get_field_value_at_date("faith", date)
+        // religion and faith both mean faith here
+        self.block.get_field_at_date_any(&["faith", "religion"], date).and_then(BV::get_value)
     }
 
     fn validate_life_event(
@@ -481,8 +484,16 @@ impl Character {
                         }
                         return None;
                     }
+                    // A same-sex betrothal works (tested in 1.21)
+                    "create_betrothal" | "create_betrothal_matrilineal" => {
+                        data.verify_exists(Item::Character, value);
+                        if data.item_exists(Item::Character, value.as_str()) {
+                            data.characters.verify_alive(value, date);
+                        }
+                        return None;
+                    }
                     "remove_spouse" => return Some((RemoveSpouse, value.clone())),
-                    "remove_concubine" => {
+                    "remove_concubine" | "break_betrothal" => {
                         data.verify_exists(Item::Character, value);
                         return None;
                     }
@@ -706,7 +717,22 @@ impl Character {
         vd.validate_history_blocks(|date, key, block, data| {
             let mut has_life_event = false;
             let mut has_spouse = false;
+            let mut first_betrothal: Option<&Token> = None;
             for (index, (key, bv)) in block.iter_assignments_and_definitions_warn().enumerate() {
+                // The docs say only one betrothal per date entry, and the game binary has "More
+                // than one betrothal entry"
+                if key.is("create_betrothal") || key.is("create_betrothal_matrilineal") {
+                    if let Some(first) = first_betrothal {
+                        let msg = "only one betrothal can be created per date entry";
+                        warn(ErrorKey::History)
+                            .msg(msg)
+                            .loc(key)
+                            .loc_msg(first, "first one")
+                            .push();
+                    } else {
+                        first_betrothal = Some(key);
+                    }
+                }
                 if let Some((life_event_type, token)) =
                     Self::validate_life_event(date, gender, key, bv, data, &mut sc)
                 {
@@ -798,6 +824,8 @@ fn deprecated_religion(key: &Token) {
 fn validate_portrait_override(block: &Block, data: &Everything) {
     let mut vd = Validator::new(block, data);
     vd.field_validated_block("portrait_modifier_overrides", validate_portrait_modifier_overrides);
+    // undocumented
+    vd.field_validated_block("accessory_variation_override", validate_accessory_variation_override);
     vd.field_validated_block("hair", validate_color);
 }
 

@@ -213,6 +213,13 @@ fn test_mod2() {
     let report = take_report(&mut reports, interactions, "required field `category` missing");
     report.expect("interaction missing category test");
 
+    let report = take_report(
+        &mut reports,
+        interactions,
+        "merchant_sponsor_construction_interaction is missing",
+    );
+    report.expect("missing required interaction test");
+
     let lists = "common/on_action/test-scripted-lists.txt";
     let report =
         take_report(&mut reports, lists, "`courtier_parent` expects scope:child to be set");

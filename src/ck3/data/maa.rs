@@ -222,6 +222,7 @@ impl MenAtArmsType {
         validate_maa_stats(&mut vd);
         vd.field_integer("siege_tier");
         vd.field_bool("fights_in_main_phase");
+        vd.field_numeric("control_value"); // undocumented
 
         for field in &["buy_cost", "low_maintenance_cost", "high_maintenance_cost"] {
             vd.field_validated_key_block(field, |key, block, data| {

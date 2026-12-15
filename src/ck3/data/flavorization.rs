@@ -53,8 +53,11 @@ impl DbKind for Flavorization {
                 "tier",
                 &["hegemony", "empire", "kingdom", "duchy", "county", "barony", "none"],
             );
+            // The docs: "Only applies if the type is character or title"
+            vd.field_list_items("title_laws", Item::Law);
         } else {
             vd.ban_field("tier", || "type = character or title");
+            vd.ban_field("title_laws", || "type = character or title");
         }
         vd.field_integer("priority");
         vd.advice_field("flavorization_rules", "Should be `flavourization_rules`");
@@ -104,6 +107,7 @@ impl DbKind for Flavorization {
         vd.field_list_items("titles", Item::Title);
         // TODO: this allows vassal contract flags but what else?
         vd.field_list("subject_contract_obligation_flags");
+        vd.field_list_items("realm_laws", Item::Law);
 
         vd.advice_field("top_liege", "moved into flavorization_rules");
         vd.advice_field("only_holder", "moved into flavorization_rules");

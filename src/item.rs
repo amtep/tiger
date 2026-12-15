@@ -43,9 +43,6 @@ impl ItemExt for Item {
             | Item::MemoryCategory
             | Item::UnitGfx => Confidence::Weak,
 
-            #[cfg(feature = "ck3")]
-            Item::SpecialBuilding => Confidence::Reasonable,
-
             _ => Confidence::Strong,
         }
     }
@@ -107,6 +104,8 @@ impl ItemExt for Item {
             | Item::EventTransition
             | Item::Flavorization
             | Item::GraphicalFaith
+            | Item::HoldingSprawlGraphics
+            | Item::HoldingSprawlPattern
             | Item::ModifierFormat
             | Item::MottoInsert
             | Item::Motto
@@ -114,6 +113,10 @@ impl ItemExt for Item {
             | Item::Nickname
             | Item::RulerObjectiveType
             | Item::ScriptedIllustration
+            | Item::SplineStyle
+            | Item::SplineType
+            | Item::TradeGoodGraphics
+            | Item::TradeRouteEntity
             | Item::UnitGfx => Severity::Warning,
 
             #[cfg(feature = "vic3")]

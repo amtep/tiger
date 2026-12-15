@@ -10,6 +10,9 @@ pub fn needs_prefix(arg: &str, data: &Everything, scopes: Scopes) -> Option<&'st
     if scopes == Scopes::ActivityType && data.item_exists(Item::ActivityType, arg) {
         return Some("activity_type");
     }
+    if scopes == Scopes::BuildingType && data.item_exists(Item::Building, arg) {
+        return Some("building_type");
+    }
     if scopes == Scopes::Character && data.item_exists(Item::Character, arg) {
         return Some("character");
     }
@@ -24,6 +27,9 @@ pub fn needs_prefix(arg: &str, data: &Everything, scopes: Scopes) -> Option<&'st
     }
     if scopes == Scopes::Decision && data.item_exists(Item::Decision, arg) {
         return Some("decision");
+    }
+    if scopes == Scopes::DistrictType && data.item_exists(Item::DistrictType, arg) {
+        return Some("district_type");
     }
     if scopes == Scopes::Doctrine && data.item_exists(Item::Doctrine, arg) {
         return Some("doctrine");
@@ -58,8 +64,14 @@ pub fn needs_prefix(arg: &str, data: &Everything, scopes: Scopes) -> Option<&'st
     if scopes == Scopes::DynastyHouse && data.item_exists(Item::House, arg) {
         return Some("house");
     }
+    if scopes == Scopes::Law && data.item_exists(Item::Law, arg) {
+        return Some("law");
+    }
     if scopes == Scopes::LegendType && data.item_exists(Item::LegendType, arg) {
         return Some("legend_type");
+    }
+    if scopes == Scopes::MenAtArms && data.item_exists(Item::MenAtArms, arg) {
+        return Some("men_at_arms");
     }
     if scopes == Scopes::Province && data.item_exists(Item::Province, arg) {
         return Some("province");
@@ -81,6 +93,18 @@ pub fn needs_prefix(arg: &str, data: &Everything, scopes: Scopes) -> Option<&'st
     }
     if scopes == Scopes::LandedTitle && data.item_exists(Item::Title, arg) {
         return Some("title");
+    }
+    if scopes == Scopes::TitleType && data.item_exists(Item::TitleType, arg) {
+        return Some("title_type");
+    }
+    if scopes == Scopes::TollLevel && data.item_exists(Item::TollLevel, arg) {
+        return Some("toll_level");
+    }
+    if scopes == Scopes::TradeGoodCategory && data.item_exists(Item::TradeGoodCategory, arg) {
+        return Some("trade_good_category");
+    }
+    if scopes == Scopes::TradeGoodType && data.item_exists(Item::TradeGoodType, arg) {
+        return Some("trade_good_type");
     }
     if scopes == Scopes::VassalContract && data.item_exists(Item::SubjectContract, arg) {
         return Some("vassal_contract");

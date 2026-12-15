@@ -92,7 +92,7 @@ impl DataBinding {
             && let Some((arguments, _)) = paramsx.split_once(')')
         {
             for param in arguments.split(',') {
-                params.push(param);
+                params.push(param.trim());
             }
         }
         let mut body = None;

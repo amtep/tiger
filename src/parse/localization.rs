@@ -745,6 +745,8 @@ impl<'a> ValueParser<'a> {
                             // Generating part of the markup with a code block is valid.
                             // Assume (hope) that it generates the current value and not some random chunk
                             // of markup. The next thing we see ought to be a comma or a space.
+                            // Keep the `[` as a mark that this part of the value is generated.
+                            value.push(c);
                             self.parse_code();
                             consumed = true;
                         } else {

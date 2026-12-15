@@ -210,6 +210,8 @@ pub enum Item {
     #[cfg(any(feature = "ck3", feature = "imperator"))]
     Region,
     #[cfg(any(feature = "ck3", feature = "eu5"))]
+    RoadType,
+    #[cfg(any(feature = "ck3", feature = "eu5"))]
     Situation,
     #[cfg(any(feature = "vic3", feature = "hoi4"))] 
     StrategicRegion,
@@ -279,12 +281,14 @@ pub enum Item {
     #[cfg(feature = "ck3")] CohesionLevelParameter,
     #[cfg(feature = "ck3")] CombatEffect,
     #[cfg(feature = "ck3")] CombatPhaseEvent,
+    #[cfg(feature = "ck3")] ConfederationAspiration,
     #[cfg(feature = "ck3")] ConfederationType,
     #[cfg(feature = "ck3")] ConnectionArrow,
     #[cfg(feature = "ck3")] CouncilPosition,
     #[cfg(feature = "ck3")] CouncilTask,
     #[cfg(feature = "ck3")] Countermeasure,
     #[cfg(feature = "ck3")] CountermeasureParameter,
+    #[cfg(feature = "ck3")] CountyPotentialTradeGoods,
     #[cfg(feature = "ck3")] CourtPosition,
     #[cfg(feature = "ck3")] CourtPositionTask,
     #[cfg(feature = "ck3")] CourtSceneCulture,
@@ -308,6 +312,7 @@ pub enum Item {
     #[cfg(feature = "ck3")] DiarchyMandate,
     #[cfg(feature = "ck3")] DiarchyParameter,
     #[cfg(feature = "ck3")] DiarchyType,
+    #[cfg(feature = "ck3")] DistrictType,
     #[cfg(feature = "ck3")] Doctrine,
     #[cfg(feature = "ck3")] DoctrineCategory,
     #[cfg(feature = "ck3")] DoctrineGroup,
@@ -343,6 +348,8 @@ pub enum Item {
     #[cfg(feature = "ck3")] GuestSystem,
     #[cfg(feature = "ck3")] HeadDetermination,
     #[cfg(feature = "ck3")] HoldingParameter,
+    #[cfg(feature = "ck3")] HoldingSprawlGraphics,
+    #[cfg(feature = "ck3")] HoldingSprawlPattern,
     #[cfg(feature = "ck3")] HoldingType,
     #[cfg(feature = "ck3")] HolyOrderType,
     #[cfg(feature = "ck3")] HolySiteParameter,
@@ -407,6 +414,7 @@ pub enum Item {
     #[cfg(feature = "ck3")] RiteIcon,
     #[cfg(feature = "ck3")] RiteName,
     #[cfg(feature = "ck3")] RiteType,
+    #[cfg(feature = "ck3")] RoadModifiers,
     #[cfg(feature = "ck3")] RulerObjectiveType,
     #[cfg(feature = "ck3")] Scheme,
     #[cfg(feature = "ck3")] SchemePulseAction,
@@ -424,9 +432,10 @@ pub enum Item {
     #[cfg(feature = "ck3")] SituationPhaseParameter,
     #[cfg(feature = "ck3")] SituationSubRegion,
     #[cfg(feature = "ck3")] Skill,
-    #[cfg(feature = "ck3")] SpecialBuilding,
     #[cfg(feature = "ck3")] SpecialGuest,
     #[cfg(feature = "ck3")] SpiritualFulfillmentType,
+    #[cfg(feature = "ck3")] SplineStyle,
+    #[cfg(feature = "ck3")] SplineType,
     #[cfg(feature = "ck3")] Story,
     #[cfg(feature = "ck3")] Struggle,
     #[cfg(feature = "ck3")] StruggleHistory,
@@ -448,6 +457,13 @@ pub enum Item {
     #[cfg(feature = "ck3")] Tenet,
     #[cfg(feature = "ck3")] Title,
     #[cfg(feature = "ck3")] TitleHistory,
+    #[cfg(feature = "ck3")] TitleType,
+    #[cfg(feature = "ck3")] TollLevel,
+    #[cfg(feature = "ck3")] TradeGoodCategory,
+    #[cfg(feature = "ck3")] TradeGoodGraphics,
+    #[cfg(feature = "ck3")] TradeGoodType,
+    #[cfg(feature = "ck3")] TradeRouteEntity,
+    #[cfg(feature = "ck3")] TradeTask,
     #[cfg(feature = "ck3")] TraitCategory,
     #[cfg(feature = "ck3")] TraitFlag,
     #[cfg(feature = "ck3")] TraitPortraitModifier,
@@ -753,7 +769,6 @@ pub enum Item {
     #[cfg(feature = "eu5")] ReligiousSchools,
     #[cfg(feature = "eu5")] Resolution,
     #[cfg(feature = "eu5")] RivalCriteria,
-    #[cfg(feature = "eu5")] RoadType,
     #[cfg(feature = "eu5")] ScriptableHint,
     #[cfg(feature = "eu5")] ScriptedCountryName,
     #[cfg(feature = "eu5")] ScriptedDiplomaticObjective,
@@ -1215,6 +1230,15 @@ impl Item {
                 _ => unreachable!(),
             },
             #[cfg(any(feature = "ck3", feature = "eu5"))]
+            Item::RoadType => match Game::game() {
+                #[cfg(feature = "ck3")]
+                Game::Ck3 => "common/roads/road_types/",
+                #[cfg(feature = "eu5")]
+                Game::Eu5 => "common/road_types/",
+                #[allow(unreachable_patterns)]
+                _ => unreachable!(),
+            },
+            #[cfg(any(feature = "ck3", feature = "eu5"))]
             Item::Situation => match Game::game() {
                 #[cfg(feature = "ck3")]
                 Game::Ck3 => "common/situation/situations/",
@@ -1353,6 +1377,8 @@ impl Item {
             #[cfg(feature = "ck3")]
             Item::CombatPhaseEvent => "common/combat_phase_events/",
             #[cfg(feature = "ck3")]
+            Item::ConfederationAspiration => "common/confederation_aspirations/",
+            #[cfg(feature = "ck3")]
             Item::ConfederationType => "common/confederation_types/",
             #[cfg(feature = "ck3")]
             Item::ConnectionArrow => "common/connection_arrows/",
@@ -1364,6 +1390,8 @@ impl Item {
             Item::Countermeasure => "common/schemes/scheme_countermeasures/",
             #[cfg(feature = "ck3")]
             Item::CountermeasureParameter => "common/schemes/scheme_countermeasures/",
+            #[cfg(feature = "ck3")]
+            Item::CountyPotentialTradeGoods => "common/trade/county_potential_trade_goods/",
             #[cfg(feature = "ck3")]
             Item::CourtPosition => "common/court_positions/types/",
             #[cfg(feature = "ck3")]
@@ -1411,6 +1439,8 @@ impl Item {
             Item::DiarchyParameter => "common/diarchies/diarchy_types/",
             #[cfg(feature = "ck3")]
             Item::DiarchyType => "common/diarchies/diarchy_types/",
+            #[cfg(feature = "ck3")]
+            Item::DistrictType => "common/districts/",
             #[cfg(feature = "ck3")]
             Item::Doctrine => "common/religion/doctrine_types/",
             #[cfg(feature = "ck3")]
@@ -1481,6 +1511,10 @@ impl Item {
             Item::HeadDetermination => "common/culture/pillars/",
             #[cfg(feature = "ck3")]
             Item::HoldingParameter => "common/holdings/",
+            #[cfg(feature = "ck3")]
+            Item::HoldingSprawlGraphics => "common/holding_sprawl_graphics/",
+            #[cfg(feature = "ck3")]
+            Item::HoldingSprawlPattern => "common/holding_sprawl_patterns/",
             #[cfg(feature = "ck3")]
             Item::HoldingType => "common/holdings/",
             #[cfg(feature = "ck3")]
@@ -1610,6 +1644,8 @@ impl Item {
             #[cfg(feature = "ck3")]
             Item::RiteType => "common/religion/rite_types/",
             #[cfg(feature = "ck3")]
+            Item::RoadModifiers => "common/roads/road_modifiers/",
+            #[cfg(feature = "ck3")]
             Item::RulerObjectiveType => "common/ruler_objective_advice_types/",
             #[cfg(feature = "ck3")]
             Item::SubjectContract => "common/subject_contracts/contracts/",
@@ -1652,11 +1688,13 @@ impl Item {
             #[cfg(feature = "ck3")]
             Item::Skill => "",
             #[cfg(feature = "ck3")]
-            Item::SpecialBuilding => "common/buildings/",
-            #[cfg(feature = "ck3")]
             Item::SpecialGuest => "common/activities/activity_types/",
             #[cfg(feature = "ck3")]
             Item::SpiritualFulfillmentType => "common/spiritual_fulfillment/",
+            #[cfg(feature = "ck3")]
+            Item::SplineStyle => "gfx/map/spline_network/spline_styles/",
+            #[cfg(feature = "ck3")]
+            Item::SplineType => "gfx/map/spline_network/spline_types/",
             #[cfg(feature = "ck3")]
             Item::Story => "common/story_cycles/",
             #[cfg(feature = "ck3")]
@@ -1691,6 +1729,20 @@ impl Item {
             Item::Title => "common/landed_titles/",
             #[cfg(feature = "ck3")]
             Item::TitleHistory => "history/titles/",
+            #[cfg(feature = "ck3")]
+            Item::TitleType => "common/title_types/",
+            #[cfg(feature = "ck3")]
+            Item::TollLevel => "common/trade/trade_market_toll_levels/",
+            #[cfg(feature = "ck3")]
+            Item::TradeGoodCategory => "common/trade/trade_good_categories/",
+            #[cfg(feature = "ck3")]
+            Item::TradeGoodGraphics => "common/trade_goods_graphics/",
+            #[cfg(feature = "ck3")]
+            Item::TradeGoodType => "common/trade/trade_good_types/",
+            #[cfg(feature = "ck3")]
+            Item::TradeRouteEntity => "gfx/map/spline_network/trade_route_entities/",
+            #[cfg(feature = "ck3")]
+            Item::TradeTask => "common/trade_tasks/",
             #[cfg(feature = "ck3")]
             Item::TraitCategory => "",
             #[cfg(feature = "ck3")]
@@ -2298,8 +2350,6 @@ impl Item {
             Item::Resolution => "common/resolutions/",
             #[cfg(feature = "eu5")]
             Item::RivalCriteria => "common/rival_criteria/",
-            #[cfg(feature = "eu5")]
-            Item::RoadType => "common/road_types/",
             #[cfg(feature = "eu5")]
             Item::ScriptableHint => "common/scriptable_hints/",
             #[cfg(feature = "eu5")]

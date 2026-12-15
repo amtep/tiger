@@ -22,15 +22,23 @@ use crate::ck3::data::{
     characters::Characters,
     climate::Climate,
     cultures::NameEquivalency,
+    districts::DistrictType,
     fulfillment::SpiritualFulfillmentType,
     gameconcepts::GameConcepts,
+    holding_sprawl::HoldingSprawlGraphics,
+    holdings::HoldingType,
     interaction_cats::CharacterInteractionCategories,
+    interactions::CharacterInteraction,
     maa::MenAtArmsTypes,
     prov_history::ProvinceHistories,
     prov_terrain::{ProvinceProperties, ProvinceTerrains},
     provinces::Ck3Provinces,
+    roads::{RoadModifiers, RoadType},
+    spline_network::SplineStyle,
     title_history::TitleHistories,
+    title_types::TitleType,
     titles::Titles,
+    trade::{TradeGoodCategory, TradeGoodGraphics, TradeTask},
     traits::Traits,
     wars::Wars,
 };
@@ -276,7 +284,10 @@ macro_rules! load_all_ck3 {
         $s.spawn(|_| $t.fileset.handle(&mut $t.coas, &$t.parser));
         $s.spawn(|_| $t.fileset.handle(&mut $t.scripted_modifiers, &$t.parser));
         $s.spawn(|_| $t.fileset.handle(&mut $t.script_values, &$t.parser));
-        $s.spawn(|_| crate::ck3::data::buildings::Building::finalize(&mut $t.database));
+        $s.spawn(|_| {
+            crate::ck3::data::buildings::Building::finalize(&mut $t.database);
+            crate::ck3::data::districts::DistrictType::finalize(&mut $t.database);
+        });
     };
 }
 
@@ -798,6 +809,17 @@ impl Everything {
         s.spawn(|_| Climate::validate_all(&self.database, self));
         s.spawn(|_| NameEquivalency::validate_all(&self.database, self));
         s.spawn(|_| SpiritualFulfillmentType::validate_all(&self.database, self));
+        s.spawn(|_| TradeGoodCategory::validate_all(&self.database, self));
+        s.spawn(|_| TradeTask::validate_all(&self.database, self));
+        s.spawn(|_| DistrictType::validate_all(&self.database, self));
+        s.spawn(|_| HoldingType::validate_all(&self.database, self));
+        s.spawn(|_| RoadModifiers::validate_all(&self.database, self));
+        s.spawn(|_| TitleType::validate_all(&self.database, self));
+        s.spawn(|_| CharacterInteraction::validate_all(&self.database, self));
+        s.spawn(|_| RoadType::validate_all(&self.database, self));
+        s.spawn(|_| SplineStyle::validate_all(&self.database, self));
+        s.spawn(|_| TradeGoodGraphics::validate_all(&self.database, self));
+        s.spawn(|_| HoldingSprawlGraphics::validate_all(&self.database, self));
     }
 
     #[cfg(feature = "vic3")]

@@ -25,10 +25,7 @@ impl Inspiration {
 impl DbKind for Inspiration {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
         let mut vd = Validator::new(block, data);
-        let mut sc = ScopeContext::new(Scopes::Inspiration, key);
-        sc.define_name("inspiration", Scopes::Inspiration, key);
-        sc.define_name("inspiration_owner", Scopes::Character, key);
-        sc.define_name("inspiration_sponsor", Scopes::Character, key);
+        let mut sc = sc_inspiration(key);
 
         data.verify_exists(Item::Localization, key);
         let loca = format!("{key}_desc");
@@ -50,8 +47,22 @@ impl DbKind for Inspiration {
             vd.field_effect(field, Tooltipped::No, &mut sc);
         }
 
-        for field in &["is_valid", "is_sponsor_valid", "can_sponsor"] {
-            vd.field_trigger(field, Tooltipped::No, &mut sc);
+        for field in &["is_valid", "is_sponsor_valid"] {
+            vd.field_trigger_builder(field, Tooltipped::No, sc_inspiration);
         }
+        // The docs: "Would scope:character be a valid sponsor for this inspiration"
+        vd.field_trigger_builder("can_sponsor", Tooltipped::No, |key| {
+            let mut sc = sc_inspiration(key);
+            sc.define_name("character", Scopes::Character, key);
+            sc
+        });
     }
+}
+
+fn sc_inspiration(key: &Token) -> ScopeContext {
+    let mut sc = ScopeContext::new(Scopes::Inspiration, key);
+    sc.define_name("inspiration", Scopes::Inspiration, key);
+    sc.define_name("inspiration_owner", Scopes::Character, key);
+    sc.define_name("inspiration_sponsor", Scopes::Character, key);
+    sc
 }

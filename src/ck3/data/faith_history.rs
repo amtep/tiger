@@ -52,6 +52,15 @@ fn validate_history(_date: Date, _key: &Token, block: &Block, data: &Everything)
         });
     });
 
+    vd.field_validated_block("saints", |block, data| {
+        let mut vd = Validator::new(block, data);
+        // Burial provinces and the saints' character ids
+        vd.unknown_value_fields(|key, value| {
+            data.verify_exists(Item::Province, key);
+            data.verify_exists(Item::Character, value);
+        });
+    });
+
     vd.field_validated_block("rites", |block, data| {
         let mut vd = Validator::new(block, data);
         vd.unknown_block_fields(|key, block| {

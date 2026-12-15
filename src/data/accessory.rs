@@ -1,7 +1,7 @@
 use crate::block::Block;
 use crate::db::{Db, DbKind};
 use crate::everything::Everything;
-use crate::game::GameFlags;
+use crate::game::{Game, GameFlags};
 use crate::item::{Item, ItemLoader};
 use crate::report::{ErrorKey, err, warn};
 use crate::token::Token;
@@ -42,7 +42,7 @@ impl DbKind for Accessory {
             if let Some(token) = vd.field_value("required_tags") {
                 for tag in token.split(',') {
                     if !tag.is("") {
-                        data.verify_exists(Item::AccessoryTag, &tag);
+                        verify_required_tag(&tag, data);
                     }
                 }
             }
@@ -50,6 +50,10 @@ impl DbKind for Accessory {
             vd.field_value("node"); // TODO
             vd.field_value("game_entity_override"); // TODO
             vd.field_bool("inherit_rotation");
+            if Game::is_ck3() {
+                // CK3 only: 1.21 vanilla uses it (props.txt), and the game binary has it
+                vd.field_bool("inherit_scale");
+            }
             vd.field_item("entity", Item::Entity);
         });
 
@@ -58,6 +62,21 @@ impl DbKind for Accessory {
                 // TODO (these tags are mentioned in required_tags in gene settings)
             }
         }
+    }
+}
+
+/// Verify a tag from `required_tags`, which can be negated as `not(tag)`.
+pub fn verify_required_tag(tag: &Token, data: &Everything) {
+    if let Some(negated) = tag.strip_prefix("not(") {
+        if let Some(negated) = negated.strip_suffix(")") {
+            data.verify_exists(Item::AccessoryTag, &negated);
+        } else {
+            // The game binary: "missing closing parenthesis in \"%s\""
+            let msg = "missing closing parenthesis";
+            err(ErrorKey::Validation).msg(msg).loc(tag).push();
+        }
+    } else {
+        data.verify_exists(Item::AccessoryTag, tag);
     }
 }
 
