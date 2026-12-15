@@ -65,7 +65,7 @@ impl DbKind for Innovation {
             let mut vd = Validator::new(block, data);
             vd.field_trigger_rooted("trigger", Tooltipped::No, Scopes::Culture);
             if !block.has_key("name") && !block.has_key("icon") {
-                let msg = "asset must have `name` or `icon";
+                let msg = "asset must have `name` or `icon`";
                 warn(ErrorKey::FieldMissing).msg(msg).loc(key).push();
             }
             vd.field_item("name", Item::Localization);

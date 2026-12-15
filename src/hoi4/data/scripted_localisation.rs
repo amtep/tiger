@@ -95,7 +95,7 @@ fn validate_localization_key(key: &Token, data: &Everything, lang: Option<Langua
                 "tech_effect" => data.verify_exists(Item::Technology, value),
                 "building_state_modifier" => data.verify_exists(Item::Building, value),
                 _ => {
-                    let msg = "unknown format {format}";
+                    let msg = format!("unknown format {format}");
                     warn(ErrorKey::Localization).msg(msg).loc(key).push();
                 }
             }
