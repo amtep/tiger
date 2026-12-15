@@ -13,7 +13,7 @@ pub static DEFINES_MAP: LazyLock<TigerHashMap<&'static str, DefineType>> = LazyL
     hash
 });
 
-// LAST UPDATED CK3 VERSION 1.21.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // See common/defines. Remember the ones in ../jomini/
 const DEFINES: &[(&str, DefineType)] = &[
     ("NAI|ADMIN_REALM_TOP_LIEGE_DEFENSIVE_WAR_INFLUENCE_SPENDING_FLOOR", DefineType::Number),
@@ -2331,6 +2331,7 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NTrade|BUY_PRICE_PROSPERITY_BELOW_BASELINE_MULT", DefineType::Number),
     ("NTrade|BUY_PRICE_SCALAR", DefineType::Number),
     ("NTrade|CHANGE_TOLL_LEVEL_COOLDOWN", DefineType::Number),
+    ("NTrade|COMMISSION_ROUTE_REFRESH_INTERVAL", DefineType::Number),
     ("NTrade|DEFAULT_TOLL_EXCEPTION_DURATION", DefineType::Number),
     ("NTrade|DEFAULT_TOLL_LEVEL", DefineType::Number),
     ("NTrade|DEFAULT_TRADE_TASK_ANIMATION", DefineType::String),
@@ -2342,6 +2343,8 @@ const DEFINES: &[(&str, DefineType)] = &[
     ("NTrade|MAX_TRADE_MARKETS_ON_DISTRIBUTION_ROUTE", DefineType::Number),
     ("NTrade|MIN_DISTRIBUTION_ROUTE_TIER", DefineType::String),
     ("NTrade|MIN_MERCHANT_MARRIAGE_CANDIDATES", DefineType::Number),
+    ("NTrade|MONOPOLY_DORMANCY_DELAY_DAYS", DefineType::Number),
+    ("NTrade|MONOPOLY_GRACE_PERIOD_DAYS", DefineType::Number),
     ("NTrade|NEEDS_TO_SHOW_IN_HOLDING_TOOLTIP", DefineType::Number),
     ("NTrade|RECOMMENDED_GOODS_TO_SHOW_ON_MAP", DefineType::Number),
     ("NTrade|SELL_PRICE_PROSPERITY_ABOVE_BASELINE_MULT", DefineType::Number),
