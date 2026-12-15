@@ -1,4 +1,4 @@
-use crate::block::Block;
+use crate::block::{BV, Block};
 use crate::ck3::data::buildings::{
     building_line, building_sc, validate_asset, validate_triggered_name,
 };
@@ -160,9 +160,6 @@ impl DbKind for DistrictType {
                 err(ErrorKey::Validation).msg(msg).info(info).loc(building).push();
             }
         }
-        // undocumented. The game binary: "Invalid unlocked district type '{}' found in
-        // district '{}'"
-        vd.field_item("unlocked_by", Item::DistrictType);
 
         vd.multi_field_validated_block("assets", |block, data| {
             let mut vd = Validator::new(block, data);
@@ -203,6 +200,17 @@ impl DbKind for DistrictType {
         );
         vd.field_trigger_builder("can_construct", Tooltipped::Yes, building_sc);
         vd.field_bool("show_disabled");
+        // The docs: "Can take a single entry or a list of districts"
+        vd.field_validated("unlocked_by", |bv, data| match bv {
+            BV::Value(value) => data.verify_exists(Item::DistrictType, value),
+            BV::Block(block) => {
+                let mut vd = Validator::new(block, data);
+                for value in vd.values() {
+                    data.verify_exists(Item::DistrictType, value);
+                }
+            }
+        });
+        vd.field_choice("district_track", &["urban", "rural", "standard"]);
     }
 
     /// The district's buildings are its properties
