@@ -232,7 +232,7 @@ fn validate_layer(bv: &BV, data: &Everything) {
     match bv {
         BV::Value(token) => {
             if !token.is("show_above_default") && !token.is("show_below_default") {
-                let msg = "unknown layer position `{token}`";
+                let msg = format!("unknown layer position `{token}`");
                 warn(ErrorKey::UnknownField).msg(msg).loc(token).push();
             }
         }

@@ -310,7 +310,7 @@ MacroInsert: Vec<BlockItem> = {
             let mut expansion = defined.expand_macro(&args, name.loc, memory.as_global()).unwrap();
             expansion.drain().collect()
         } else {
-            let msg = "reader macro `{name}` is not defined";
+            let msg = format!("reader macro `{name}` is not defined");
             err(ErrorKey::ReaderDirectives).msg(msg).loc(&name).push();
             Vec::new()
         }

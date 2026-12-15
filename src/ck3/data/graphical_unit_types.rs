@@ -39,7 +39,7 @@ impl DbKind for GraphicalUnitType {
             }
         }
         if count == 0 && !key.is("default") {
-            let msg = "no knight or levy illustrations found for `{key}`";
+            let msg = format!("no knight or levy illustrations found for `{key}`");
             warn(ErrorKey::MissingFile).msg(msg).loc(key).push();
         }
 
