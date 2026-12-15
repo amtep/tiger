@@ -65,6 +65,7 @@ impl DbKind for Flavorization {
             let mut vd = Validator::new(block, data);
             vd.field_bool("faction");
             vd.field_bool("only_independent");
+            vd.field_bool("only_primary_tier");
             vd.field_bool("spouse_takes_title");
             vd.field_bool("only_holder");
             vd.field_bool("top_liege");
