@@ -86,6 +86,8 @@ impl DbKind for CharacterInteraction {
                 sc.define_name("target", Scopes::TradeGoodType, target_type);
             } else if target_type.is("trade_good_category") {
                 sc.define_name("target", Scopes::TradeGoodCategory, target_type);
+            } else if target_type.is("trade_monopoly") {
+                sc.define_name("target", Scopes::TradeMonopoly, target_type);
             } else if target_type.is("district") {
                 sc.define_name("target", Scopes::District, target_type);
             }
@@ -449,6 +451,7 @@ impl DbKind for CharacterInteraction {
                 "trade_market",
                 "trade_good_type",
                 "trade_good_category",
+                "trade_monopoly",
                 // undocumented, but vanilla uses it with `target_filter = trade_post`
                 "district",
             ],
@@ -498,6 +501,7 @@ impl DbKind for CharacterInteraction {
             Tooltipped::Yes,
             &mut sc.clone(),
         );
+        vd.field_trigger("can_be_picked_trade_monopoly", Tooltipped::Yes, &mut sc.clone());
 
         if let Some(key) = block.get_key("needs_confirmation") {
             let msg = "`needs_confirmation` is deprecated";

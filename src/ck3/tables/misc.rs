@@ -70,7 +70,7 @@ pub const AI_TARGETS: &[&str] = &[
     "market_owners_on_routes",
 ];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // Taken from common/character_interactions/_character_interactions.info
 pub const TARGET_FILTERS: &[&str] = &[
     "clerical_region",
@@ -104,6 +104,8 @@ pub const TARGET_FILTERS: &[&str] = &[
     "all_trade_goods_traded_in",
     "all_trade_good_categories",
     "all_trade_good_categories_traded_in",
+    "trade_monopolies_in_owned_markets",
+    "owned_trade_monopolies",
     "trade_post",
     "all_landed",
 ];
