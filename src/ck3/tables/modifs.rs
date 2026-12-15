@@ -1712,10 +1712,10 @@ static SPECIAL_MODIF_LOC_MAP: LazyLock<TigerHashMap<Lowercase<'static>, &'static
         hash
     });
 
-/// LAST UPDATED CK3 VERSION 1.21.1
+/// LAST UPDATED CK3 VERSION 1.21.2
 /// Special cases for static modifs defined in `modifiers/modifiers_l_english.yml`
-/// All static modifs were checked against the 1.21.1 localization; some have no localization at all,
-/// e.g. `character_max_piety_level_add` and the `ai_` modifs.
+/// All static modifs were checked against the 1.21.2 localization. Only the `ai_` and
+/// `subject_salary_` modifs have no localization at all.
 const SPECIAL_MODIF_LOC_TABLE: &[(&str, &str)] = &[
     // Negate penalty
     ("negate_diplomacy_penalty_add", "MOD_DIPLOMACY_NEGATE_PENALTY"),
@@ -1731,10 +1731,56 @@ const SPECIAL_MODIF_LOC_TABLE: &[(&str, &str)] = &[
     ("counter_resistance", "MOD_COMBAT_COUNTER_RESISTANCE"),
     // Scheme
     ("scheme_success_chance", "MOD_SCHEME_SUCCESS"),
+    ("scheme_success_chance_growth", "MOD_SCHEME_SUCCESS_GROWTH"),
+    ("scheme_success_chance_max", "MOD_SCHEME_SUCCESS_MAX"),
     ("owned_hostile_scheme_success_chance_add", "MOD_OWNED_HOSTILE_SCHEME_SUCCESS_ADD"),
+    (
+        "owned_hostile_scheme_success_chance_growth_add",
+        "MOD_OWNED_HOSTILE_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("owned_hostile_scheme_success_chance_max_add", "MOD_OWNED_HOSTILE_SCHEME_SUCCESS_MAX_ADD"),
     ("enemy_hostile_scheme_success_chance_add", "MOD_ENEMY_HOSTILE_SCHEME_SUCCESS_ADD"),
+    (
+        "enemy_hostile_scheme_success_chance_growth_add",
+        "MOD_ENEMY_HOSTILE_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("enemy_hostile_scheme_success_chance_max_add", "MOD_ENEMY_HOSTILE_SCHEME_SUCCESS_MAX_ADD"),
     ("owned_personal_scheme_success_chance_add", "MOD_OWNED_PERSONAL_SCHEME_SUCCESS_ADD"),
+    (
+        "owned_personal_scheme_success_chance_growth_add",
+        "MOD_OWNED_PERSONAL_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("owned_personal_scheme_success_chance_max_add", "MOD_OWNED_PERSONAL_SCHEME_SUCCESS_MAX_ADD"),
     ("enemy_personal_scheme_success_chance_add", "MOD_ENEMY_PERSONAL_SCHEME_SUCCESS_ADD"),
+    (
+        "enemy_personal_scheme_success_chance_growth_add",
+        "MOD_ENEMY_PERSONAL_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("enemy_personal_scheme_success_chance_max_add", "MOD_ENEMY_PERSONAL_SCHEME_SUCCESS_MAX_ADD"),
+    ("owned_contract_scheme_success_chance_add", "MOD_OWNED_CONTRACT_SCHEME_SUCCESS_ADD"),
+    (
+        "owned_contract_scheme_success_chance_growth_add",
+        "MOD_OWNED_CONTRACT_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("owned_contract_scheme_success_chance_max_add", "MOD_OWNED_CONTRACT_SCHEME_SUCCESS_MAX_ADD"),
+    ("enemy_contract_scheme_success_chance_add", "MOD_ENEMY_CONTRACT_SCHEME_SUCCESS_ADD"),
+    (
+        "enemy_contract_scheme_success_chance_growth_add",
+        "MOD_ENEMY_CONTRACT_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("enemy_contract_scheme_success_chance_max_add", "MOD_ENEMY_CONTRACT_SCHEME_SUCCESS_MAX_ADD"),
+    ("owned_political_scheme_success_chance_add", "MOD_OWNED_POLITICAL_SCHEME_SUCCESS_ADD"),
+    (
+        "owned_political_scheme_success_chance_growth_add",
+        "MOD_OWNED_POLITICAL_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("owned_political_scheme_success_chance_max_add", "MOD_OWNED_POLITICAL_SCHEME_SUCCESS_MAX_ADD"),
+    ("enemy_political_scheme_success_chance_add", "MOD_ENEMY_POLITICAL_SCHEME_SUCCESS_ADD"),
+    (
+        "enemy_political_scheme_success_chance_growth_add",
+        "MOD_ENEMY_POLITICAL_SCHEME_SUCCESS_GROWTH_ADD",
+    ),
+    ("enemy_political_scheme_success_chance_max_add", "MOD_ENEMY_POLITICAL_SCHEME_SUCCESS_MAX_ADD"),
     // Advantage
     ("tolerance_advantage_mod", "MOD_FAITH_HOSTILITY_ADVANTAGE_MOD"),
     ("advantage_against_coreligionists", "MOD_CORELIGIONIST_ADVANTAGE_MOD"),
@@ -1781,6 +1827,13 @@ const SPECIAL_MODIF_LOC_TABLE: &[(&str, &str)] = &[
     ("independent_primary_attacker_advantage_add", "MOD_INDEPENDENT_PRIMARY_ATTACKER_ADVANTAGE"),
     ("monthly_legitimacy_add", "MOD_LEGITIMACY_MONTHLY_CHANGE"),
     ("negate_health_penalty_add", "MOD_HEALTH_NEGATE_PENALTY"),
+    // Character
+    ("character_max_influence_level_add", "MOD_MAX_INFLUENCE_LEVEL"),
+    ("character_max_merit_level_add", "MOD_MAX_MERIT_LEVEL"),
+    ("character_max_piety_level_add", "MOD_MAX_PIETY_LEVEL"),
+    ("character_max_prestige_level_add", "MOD_MAX_PRESTIGE_LEVEL"),
+    ("character_opinion_from_high_prowess_add", "MOD_OPINION_FROM_HIGH_PROWESS"),
+    ("character_opinion_from_low_prowess_add", "MOD_OPINION_FROM_LOW_PROWESS"),
     // Prosperity, popular opinion and control
     ("prosperity_decline", "MOD_MONTHLY_PROSPERITY_DECLINE"),
     ("prosperity_decline_factor", "MOD_MONTHLY_PROSPERITY_DECLINE_FACTOR"),
