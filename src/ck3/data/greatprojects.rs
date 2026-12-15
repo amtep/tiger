@@ -234,7 +234,15 @@ impl DbKind for GreatProjectType {
             vd.field_list_items("government_type", Item::GovernmentType);
         });
 
-        vd.field_bool("show_in_list");
+        vd.field_trigger_builder("is_shown_in_list", Tooltipped::No, |key| {
+            let mut sc = ScopeContext::new(Scopes::Character, key);
+            sc.define_name("province", Scopes::Province, key);
+            sc.define_name("great_project", Scopes::GreatProject, key);
+            sc.define_name("owner", Scopes::Character, key);
+            sc.define_name("founder", Scopes::Character, key);
+            sc
+        });
+        vd.replaced_field("show_in_list", "is_shown_in_list");
         vd.field_bool("is_important");
         vd.field_choice(
             "target_title_tier",
