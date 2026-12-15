@@ -1,4 +1,5 @@
 // LAST UPDATED CK3 VERSION 1.21.2
+// See `on_actions.log` from the game data dumps, and the vanilla comments in common/on_action/
 pub const ON_ACTION_SCOPES: &str = "
 	on_accolade_rank_change = {
 		root = accolade

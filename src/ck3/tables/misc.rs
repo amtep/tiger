@@ -6,7 +6,7 @@ use crate::helpers::TigerHashMap;
 
 pub use tiger_tables::ck3::misc::CUSTOM_RELIGION_LOCAS;
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // Taken from common/character_interactions/_character_interactions.info
 pub const AI_TARGETS: &[&str] = &[
     "known_secrets",
@@ -121,7 +121,8 @@ static OLD_TARGET_FILTERS_MAP: LazyLock<TigerHashMap<&str, (&str, &str)>> = Lazy
     hash
 });
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from common/character_interactions/_character_interactions.info
 // The docs say these old types still work, but should no longer be used.
 // Each is equivalent to a new `target_filter` with a `target_source`.
 const OLD_TARGET_FILTERS: &[(&str, &str, &str)] = &[
@@ -173,15 +174,16 @@ const OLD_TARGET_FILTERS: &[(&str, &str, &str)] = &[
     ("recipient_title_maa", "title_maa", "recipient"),
 ];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from `has_activity_state` in triggers.log
 pub const ACTIVITY_STATES: &[&str] = &["passive", "travel", "active"];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // Taken from the agent_slot_has_contribution_type trigger doc
 pub const AGENT_SLOT_CONTRIBUTION_TYPE: &[&str] =
     &["secrecy", "success_chance", "success_chance_growth", "success_chance_max", "speed"];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // Taken from the create_artifact description in effects.log
 pub const ARTIFACT_HISTORY: &[&str] = &[
     "created_before_history",
@@ -205,7 +207,7 @@ pub const ARTIFACT_HISTORY: &[&str] = &[
     "removed_from_holy_site",
 ];
 
-/// LAST UPDATED CK3 VERSION 1.20.1
+/// LAST UPDATED CK3 VERSION 1.21.2
 /// Taken from `AccessBreakdownTooltip` usage in `gui/shared/value_breakdown.gui`
 pub const CURRENCIES_CK3: &[&str] = &[
     "piety",
@@ -219,7 +221,7 @@ pub const CURRENCIES_CK3: &[&str] = &[
     "barter_goods",
 ];
 
-/// LAST UPDATED CK3 VERSION 1.21.0
+/// LAST UPDATED CK3 VERSION 1.21.2
 /// Taken from `has_dlc_feature` in triggers.log
 pub const DLC_FEATURES_CK3: &[&str] = &[
     "garments_of_the_hre",
@@ -271,7 +273,8 @@ pub const DLC_FEATURES_CK3: &[&str] = &[
 ];
 
 /// A list of music provided by DLCs, for people who don't have them
-/// LAST UPDATED CK3 VERSION 1.21.0
+/// LAST UPDATED CK3 VERSION 1.21.2
+/// Taken from dlc/*/music/
 pub const DLC_MUSIC: &[&str] = &[
     // FP1
     "mx_raid",
@@ -489,7 +492,7 @@ pub const DLC_MUSIC: &[&str] = &[
     "group_ep5_mood_east",
 ];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // taken from the governments .info file
 pub const GOVERNMENT_RULES: &[&str] = &[
     "create_cadet_branches",
@@ -552,7 +555,7 @@ pub const GOVERNMENT_RULES: &[&str] = &[
     "can_sponsor_construction",
 ];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // taken from the governments .info file and the government_has_mechanic docs
 pub const GOVERNMENT_MECHANICS: &[&str] = &[
     "feudal",
@@ -569,18 +572,19 @@ pub const GOVERNMENT_MECHANICS: &[&str] = &[
     "republic",
 ];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from `legend_quality` in triggers.log
 pub const LEGEND_QUALITY: &[&str] = &["famed", "illustrious", "mythical"];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // Gathered from vanilla game files
 pub const REWARD_ITEMS: &[&str] = &["newsletter_crown"];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // Gathered from vanilla game files
 pub const PRISON_TYPES: &[&str] = &["dungeon", "house_arrest"];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // Gathered from common/activities/activity_types/_activity_type.info
 /// Old province filters and the ones that replace them
 pub const OLD_PROVINCE_FILTERS: &[(&str, &str)] = &[("holy_sites_realm", "anointment_candidates")];
@@ -606,19 +610,21 @@ pub const PROVINCE_FILTERS: &[&str] = &[
     "all",
 ];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from common/council_tasks/_council_tasks.info
 pub const SKILLS: &[&str] =
     &["diplomacy", "intrigue", "learning", "martial", "prowess", "stewardship"];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from `has_sexuality` in triggers.log
 pub const SEXUALITIES: &[&str] = &["heterosexual", "homosexual", "bisexual", "asexual", "none"];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // Taken from gfx/court_scene/scene_settings/scene_settings_indian_1_g1.txt
 pub const SUPPORT_TYPES: &[&str] =
     &["lectern", "tall", "short_pillow", "tall_pillow", "armorstand", "short"];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // Taken from recent_history description in triggers.log
 pub const TITLE_HISTORY_TYPES: &[&str] = &[
     "conquest",
@@ -646,14 +652,14 @@ pub const TITLE_HISTORY_TYPES: &[&str] = &[
     "confederation",
 ];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // These are the types that can't be used in `create_title_and_vassal_change`.
 // Taken from an error.log message, except `destroyed`,
 // which is not in the list of types that can be used according to the (binary) docs.
 pub const BANNED_TITLE_HISTORY_TYPES: &[&str] =
     &["inheritance", "abdication", "appointment_succession", "destroyed"];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // Gathered from vanilla common/traits/
 pub const TRAIT_CATEGORIES: &[&str] = &[
     "childhood",
@@ -667,7 +673,7 @@ pub const TRAIT_CATEGORIES: &[&str] = &[
     "winter_commander",
 ];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
 // Gathered from vanilla game files, both the use of the `travel_danger_type` trigger and what's in
 // the localization files for `travel_danger_type_*`
 pub const DANGER_TYPES: &[&str] = &[
@@ -683,13 +689,17 @@ pub const DANGER_TYPES: &[&str] = &[
     "epidemic",
 ];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from common/artifacts/blueprints/_blueprints.info
 pub const ARTIFACT_RARITIES: &[&str] = &["common", "masterwork", "famed", "illustrious"];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from `outbreak_intensity` in triggers.log
 pub const OUTBREAK_INTENSITIES: &[&str] = &["minor", "major", "apocalyptic"];
 
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from the folders in common/ that have files. Left out are culture/ and religion/, whose
+// items are in their subfolders, and the subfolders that `COMMON_SUBDIRS_OK` covers.
 pub const COMMON_DIRS: &[&str] = &[
     "common/accolade_icons",
     "common/accolade_names",

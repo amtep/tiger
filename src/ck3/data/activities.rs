@@ -854,7 +854,8 @@ impl DbKind for ActivityIntent {
     }
 }
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from common/activities/activity_types/_activity_type.info
 // `personal` must stay first, see `validate_option`
 const TENET_FILTERS: &[&str] = &[
     "personal",
