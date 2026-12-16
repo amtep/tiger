@@ -52,7 +52,7 @@ static SCOPE_EFFECT_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Effect)>> 
         hash
     });
 
-// LAST UPDATED CK3 VERSION 1.21.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // See `effects.log` from the game data dumps
 const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::TravelPlan, "abort_travel_plan", Boolean),
@@ -1290,6 +1290,7 @@ const SCOPE_EFFECT: &[(Scopes, &str, Effect)] = &[
     (Scopes::Faith, "set_tenet_status", Vb(validate_set_tenet_status)),
     (Scopes::LandedTitle, "set_title_color", Color),
     (Scopes::LandedTitle, "set_title_name", Vv(validate_set_title_name)),
+    (Scopes::LandedTitle, "set_title_name_custom_text", Item(Item::Localization)),
     (Scopes::LandedTitle, "set_title_name_dynamic", Vv(validate_set_title_name)),
     (Scopes::LandedTitle, "set_title_prefix", Item(Item::Localization)),
     (Scopes::Character, "set_to_lowborn", Yes),

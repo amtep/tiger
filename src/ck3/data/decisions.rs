@@ -301,7 +301,8 @@ impl DbKind for Decision {
     }
 }
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from common/decisions/_decisions.info
 const CONTROLLERS: &[&str] = &[
     "default",
     "decision_option_list_controller",
@@ -322,7 +323,8 @@ const CONTROLLERS: &[&str] = &[
     "select_hegemony_title_in_realm",
 ];
 
-// LAST UPDATED CK3 VERSION 1.20.1
+// LAST UPDATED CK3 VERSION 1.21.2
+// Taken from common/decisions/_decisions.info
 const SELECT_TITLE_CONTROLLERS: &[&str] = &[
     "select_barony_title",
     "select_county_title",

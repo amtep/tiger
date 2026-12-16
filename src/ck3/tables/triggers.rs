@@ -14,7 +14,8 @@ use crate::trigger::Trigger;
 
 use Trigger::*;
 
-/// LAST UPDATED CK3 VERSION 1.21.1
+/// LAST UPDATED CK3 VERSION 1.21.2
+/// See `triggers.log` from the game data dumps
 pub fn scope_trigger(name: &Token, data: &Everything) -> Option<(Scopes, Trigger)> {
     let name_lc = name.as_str().to_ascii_lowercase();
 
@@ -77,7 +78,7 @@ static TRIGGER_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Trigger)>> = La
     hash
 });
 
-/// LAST UPDATED CK3 VERSION 1.21.1
+/// LAST UPDATED CK3 VERSION 1.21.2
 /// See `triggers.log` from the game data dumps
 /// special:
 ///    `<legacy>_track_perks`
@@ -246,6 +247,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Building, "can_building_be_upgraded_and_afforded", Boolean),
     (Scopes::TravelPlan, "can_cancel", Boolean),
     (Scopes::DynastyHouse, "can_change_house_aspiration", Boolean),
+    (Scopes::TradeMonopoly, "can_character_trade_in_monopoly", Scope(Scopes::Character)),
     (Scopes::Character, "can_confederation_member_join_war_against", Scope(Scopes::Character)),
     (Scopes::Rite, "can_convert_to_rite", Boolean),
     (
@@ -322,6 +324,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::District, "can_have_building", Item(Item::Building)),
     (Scopes::Character, "can_have_children", Boolean),
     (Scopes::Character, "can_have_trade_posts", Boolean),
+    (
+        Scopes::Character,
+        "can_hold_holding_type",
+        ScopeOrItem(Scopes::HoldingType, Item::HoldingType),
+    ),
     (Scopes::Character, "can_host_activity", ScopeOrItem(Scopes::ActivityType, Item::ActivityType)),
     (Scopes::Character, "can_hybridize", Scope(Scopes::Culture)),
     (Scopes::Character, "can_hybridize_excluding_cost", Scope(Scopes::Culture)),
@@ -1644,6 +1651,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::CombatSide, "is_combat_side_retreating", Boolean),
     (Scopes::Character, "is_commanding_army", Boolean),
     (Scopes::TradeRoute, "is_commission_route", Boolean),
+    (Scopes::TradeRoute, "is_commission_within_penalty_period", Boolean),
     (Scopes::TradeMonopoly, "is_complete_monopoly", Boolean),
     (Scopes::TravelPlan, "is_completed", Boolean),
     (Scopes::Character, "is_concubine", Boolean),
@@ -1701,6 +1709,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Culture, "is_divergent_culture", Boolean),
     (Scopes::Domicile, "is_domicile_type", Item(Item::DomicileType)),
     (Scopes::DynastyHouse, "is_dominant_family", Boolean),
+    (Scopes::TradeMonopoly, "is_dormant_monopoly", Boolean),
     (Scopes::TradeMarket, "is_exempt_from_tolls", Scope(Scopes::Character)),
     (Scopes::Faith, "is_faith_eminent_holy_site", Scope(Scopes::HolySite)),
     (Scopes::Faith, "is_faith_holy_site", Scope(Scopes::HolySite)),
@@ -3035,7 +3044,7 @@ static TRIGGER_COMPLEX_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Argumen
         hash
     });
 
-/// LAST UPDATED CK3 VERSION 1.21.1
+/// LAST UPDATED CK3 VERSION 1.21.2
 /// See `triggers.log` from the game data dumps
 /// `(inscopes, trigger name, argtype, outscopes)`
 /// Currently only works with single argument triggers

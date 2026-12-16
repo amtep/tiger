@@ -3141,7 +3141,8 @@ pub fn validate_create_commission_trade_route(
     vd.field_target("primary_good", sc, Scopes::TradeGoodType);
     vd.req_field("destination");
     vd.field_target("destination", sc, Scopes::TradeMarket);
-    // Without a duration, the route ends at once (tested in 1.21)
+    // TODO: verify that the duration is still mandatory. Without one, the route ended at once in
+    // 1.21.0, but the 1.21.2 docs say "it doesn't expire on its own".
     validate_mandatory_duration(block, &mut vd, sc);
     if let Some(name) = vd.field_identifier("save_scope_as", "scope name") {
         sc.define_name_token(name.as_str(), Scopes::TradeRoute, name, Temporary::No);

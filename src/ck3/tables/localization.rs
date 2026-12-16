@@ -479,7 +479,7 @@ pub(crate) static COMPLEX_TOOLTIPS_CK3: LazyLock<TigerHashMap<&'static str, Opti
 /// Handling of `#TOOLTIP:tag:value` formatting in localization. The table contains the tag strings
 /// and the corresponding item type of the value. If the item type is `None`, it means the value is
 /// a runtime id which cannot be validated statically.
-// LAST UPDATED CK3 VERSION 1.21.1
+// LAST UPDATED CK3 VERSION 1.21.2
 // The list of tag types can be found in localization/english/tooltip_structs_l_english.yml
 // The table entries were verified by deleting the `#TOOLTIP:` part of the entries and viewing
 // examples of them in-game.

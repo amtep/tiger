@@ -1,4 +1,5 @@
-// LAST UPDATED CK3 VERSION 1.21.0
+// LAST UPDATED CK3 VERSION 1.21.2
+// See `on_actions.log` from the game data dumps, and the vanilla comments in common/on_action/
 pub const ON_ACTION_SCOPES: &str = "
 	on_accolade_rank_change = {
 		root = accolade
@@ -946,6 +947,7 @@ pub const ON_ACTION_SCOPES: &str = "
 	on_trade_monopoly_invalidated = {
 		root = trade_monopoly
 	}
+	on_trade_monopoly_reactivated = on_trade_monopoly_invalidated
 	on_market_changed_toll_level = {
 		root = trade_market
 		new_toll_level = toll_level
