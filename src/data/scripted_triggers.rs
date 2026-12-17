@@ -21,6 +21,7 @@ use crate::validate::ListType;
 use crate::validator::Validator;
 use crate::variables::Variables;
 
+#[allow(clippy::struct_field_names)]
 #[derive(Debug, Default)]
 pub struct Triggers {
     scope_overrides: TigerHashMap<&'static str, Scopes>,
