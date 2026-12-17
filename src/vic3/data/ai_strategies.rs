@@ -4,13 +4,13 @@ use crate::db::{Db, DbKind};
 use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
-use crate::report::{ErrorKey, warn};
+use crate::report::{ErrorKey, err, warn};
 use crate::scopes::Scopes;
 use crate::script_value::validate_script_value;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
 use crate::validator::Validator;
-use crate::vic3::tables::misc::TREATY_ARTICLE_CATEGORIES;
+use crate::vic3::tables::misc::{TREATY_ARTICLE_CATEGORIES, WAR_GOAL_KINDS};
 
 #[derive(Clone, Debug)]
 pub struct AiStrategy {}
@@ -327,7 +327,10 @@ fn validate_wargoal_scores(key: &Token, block: &Block, data: &Everything) {
     sc.define_name("target_country", Scopes::Country, key);
     sc.define_name("target_state", Scopes::State, key); // might not be set
     vd.unknown_fields(|key, bv| {
-        data.verify_exists(Item::WarGoalType, key);
+        if !WAR_GOAL_KINDS.contains(&key.as_str()) {
+            let msg = format!("unknown war goal kind `{key}`");
+            err(ErrorKey::Validation).msg(msg).loc(key).push();
+        }
         validate_script_value(bv, data, &mut sc);
     });
 }
@@ -335,7 +338,10 @@ fn validate_wargoal_scores(key: &Token, block: &Block, data: &Everything) {
 fn validate_wargoal_weights(_key: &Token, block: &Block, data: &Everything) {
     let mut vd = Validator::new(block, data);
     vd.unknown_value_fields(|key, token| {
-        data.verify_exists(Item::WarGoalType, key);
+        if !WAR_GOAL_KINDS.contains(&key.as_str()) {
+            let msg = format!("unknown war goal kind `{key}`");
+            err(ErrorKey::Validation).msg(msg).loc(key).push();
+        }
         token.expect_number();
     });
 }

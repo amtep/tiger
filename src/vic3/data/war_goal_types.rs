@@ -8,6 +8,7 @@ use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
 use crate::validator::Validator;
+use crate::vic3::tables::misc::WAR_GOAL_KINDS;
 
 #[derive(Clone, Debug)]
 pub struct WarGoalType {}
@@ -33,45 +34,7 @@ impl DbKind for WarGoalType {
         vd.field_item("icon", Item::File);
 
         vd.req_field("kind");
-        vd.field_choice(
-            "kind",
-            &[
-                "annex_country",
-                "ban_slavery",
-                "colonization_rights",
-                "conquer_state",
-                "contain_threat",
-                "enforce_treaty_article",
-                "force_nationalization",
-                "foreign_investment_rights",
-                "humiliation",
-                "increase_autonomy",
-                "independence",
-                "join_power_bloc",
-                "leave_power_bloc",
-                "liberate_country",
-                "liberate_subject",
-                "make_subject",
-                "release_as_subject",
-                "break_enforced_treaties",
-                "demand_no_strait_closure",
-                "demand_no_tolls",
-                "demand_strait_access",
-                "demand_toll_exemption",
-                "open_market",
-                "reduce_autonomy",
-                "regime_change",
-                "return_state",
-                "revoke_all_claims",
-                "revoke_claim",
-                "secession",
-                "take_treaty_port",
-                "transfer_subject",
-                "unification",
-                "unification_leadership",
-                "custom",
-            ],
-        );
+        vd.field_choice("kind", WAR_GOAL_KINDS);
 
         let settings = &[
             "require_target_be_part_of_war",

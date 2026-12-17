@@ -1769,6 +1769,7 @@ fn scope_type_from_name(mut name: &str) -> Option<Scopes> {
 
     #[cfg(feature = "eu5")]
     if Game::is_eu5() {
+        #[allow(clippy::match_single_binding)]
         return match name {
             // TODO: EU5 fill in good guesses
             _ => None,
