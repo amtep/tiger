@@ -294,10 +294,11 @@ pub fn lookup_engine_modif(
         return Some(ModifKinds::Country);
     }
 
+    // country_$PopType$_pol_str_add
     // country_$PopType$_pol_str_mult
     // country_$PopType$_voting_power_add
     if let Some(part) = name_lc.strip_prefix_unchecked("country_") {
-        for &sfx in &["_pol_str_mult", "_voting_power_add"] {
+        for &sfx in &["_pol_str_add", "_pol_str_mult", "_voting_power_add"] {
             if let Some(part) = part.strip_suffix_unchecked(sfx) {
                 maybe_warn(Item::PopType, &part, name, data, warn);
                 return Some(ModifKinds::Country);
@@ -360,6 +361,7 @@ pub fn lookup_engine_modif(
     }
 
     // country_assimilation_$AcceptanceStatus$_mult
+    // country_birth_rate_$AcceptanceStatus$_mult
     // country_loyalism_increases_$AcceptanceStatus$_mult
     // country_political_strength_$AcceptanceStatus$_mult
     // country_qualification_growth_$AcceptanceStatus$_mult
@@ -368,6 +370,7 @@ pub fn lookup_engine_modif(
     // country_wage_$AcceptanceStatus$_mult
     for &pfx in &[
         "country_assimilation_",
+        "country_birth_rate_",
         "country_loyalism_increases_",
         "country_political_strength_",
         "country_qualification_growth_",
@@ -444,11 +447,34 @@ pub fn lookup_engine_modif(
         }
     }
 
-    // country_enactment_time_$Law$_mult
+    // country_enactment_time_$Law$_mult (obsolete)
     if let Some(part) = name_lc.strip_prefix_unchecked("country_enactment_time_")
         && let Some(part) = part.strip_suffix_unchecked("_mult")
     {
         maybe_warn(Item::LawType, &part, name, data, warn);
+        if let Some(sev) = warn {
+            let msg = format!("`{name}` was removed in 1.13.9");
+            let info = format!("replaced with `country_enactment_speed_{part}_mult`");
+            report(ErrorKey::Removed, sev).msg(msg).info(info).loc(name).push();
+        }
+        return Some(ModifKinds::Country);
+    }
+    // country_enactment_speed_$Law$_mult
+    if let Some(part) = name_lc.strip_prefix_unchecked("country_enactment_speed_")
+        && let Some(part) = part.strip_suffix_unchecked("_mult")
+    {
+        maybe_warn(Item::LawType, &part, name, data, warn);
+        return Some(ModifKinds::Country);
+    }
+
+    // country_$InterestTierType$_trade_advantage_mult
+    if let Some(part) = name_lc.strip_prefix_unchecked("country_")
+        && let Some(part) = part.strip_suffix_unchecked("_trade_advantage_mult")
+    {
+        // `interest_tier_none` is supplied by the engine
+        if part.as_str() != "interest_tier_none" {
+            maybe_warn(Item::InterestTierType, &part, name, data, warn);
+        }
         return Some(ModifKinds::Country);
     }
 
@@ -500,6 +526,14 @@ pub fn lookup_engine_modif(
                 return Some(ModifKinds::InterestGroup);
             }
         }
+    }
+
+    // interest_group_$Ideology$_leader_chance_mult
+    if let Some(part) = name_lc.strip_prefix_unchecked("interest_group_")
+        && let Some(part) = part.strip_suffix_unchecked("_leader_chance_mult")
+    {
+        maybe_warn(Item::Ideology, &part, name, data, warn);
+        return Some(ModifKinds::InterestGroup);
     }
 
     // state_$Culture$_standard_of_living_add
@@ -570,6 +604,14 @@ pub fn lookup_engine_modif(
     // state_buy_orders_$Goods$_add
     if let Some(part) = name_lc.strip_prefix_unchecked("state_buy_orders_")
         && let Some(part) = part.strip_suffix_unchecked("_add")
+    {
+        maybe_warn(Item::Goods, &part, name, data, warn);
+        return Some(ModifKinds::State);
+    }
+
+    // state_infrastructure_from_$Goods$_consumption_add
+    if let Some(part) = name_lc.strip_prefix_unchecked("state_infrastructure_from_")
+        && let Some(part) = part.strip_suffix_unchecked("_consumption_add")
     {
         maybe_warn(Item::Goods, &part, name, data, warn);
         return Some(ModifKinds::State);
@@ -700,6 +742,17 @@ pub fn lookup_engine_modif(
         }
     }
 
+    // ship_$ShipType$_hull_damage_mult
+    // ship_$ShipType$_supply_capacity_mult
+    if let Some(part) = name_lc.strip_prefix_unchecked("ship_") {
+        for &sfx in &["_hull_damage_mult", "_supply_capacity_mult"] {
+            if let Some(part) = part.strip_suffix_unchecked(sfx) {
+                maybe_warn(Item::ShipType, &part, name, data, warn);
+                return Some(ModifKinds::Ship);
+            }
+        }
+    }
+
     // TODO: modifiers from terrain labels
 
     None
@@ -803,7 +856,7 @@ static MODIF_MAP: LazyLock<TigerHashMap<Lowercase<'static>, ModifKinds>> = LazyL
     hash
 });
 
-/// LAST UPDATED VIC3 VERSION 1.8.4
+/// LAST UPDATED VIC3 VERSION 1.15.3
 /// See `modifiers.log` from the game data dumps.
 /// A `modif` is my name for the things that modifiers modify.
 const MODIF_TABLE: &[(&str, ModifKinds)] = &[
@@ -845,7 +898,7 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("character_blockade_mult", ModifKinds::Character),
     ("character_command_limit_add", ModifKinds::Character),
     ("character_command_limit_mult", ModifKinds::Character),
-    ("character_commander_looyalty_add", ModifKinds::Character),
+    ("character_commander_loyalty_add", ModifKinds::Character),
     ("character_convoy_protection_mult", ModifKinds::Character),
     ("character_convoy_raiding_mult", ModifKinds::Character),
     ("character_coup_strength_add", ModifKinds::Character),
@@ -859,8 +912,8 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("character_naval_mission_area_add", ModifKinds::Character),
     ("character_piracy_goods_capacity_mult", ModifKinds::Character),
     ("character_popularity_add", ModifKinds::Character),
+    ("character_prominence_add", ModifKinds::Character),
     ("character_raid_supply_add", ModifKinds::Character),
-    ("character_supply_route_cost_mult", ModifKinds::MilitaryFormation),
     ("country_acceptance_homeland_add", ModifKinds::Country),
     ("country_acceptance_no_shared_heritage_trait_add", ModifKinds::Country),
     ("country_acceptance_no_shared_language_trait_add", ModifKinds::Country),
@@ -885,19 +938,25 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_amenability_add", ModifKinds::Country),
     ("country_assimilation_delta_threshold_add", ModifKinds::Country),
     ("country_authority_add", ModifKinds::Country),
+    ("country_authority_cost_add", ModifKinds::Country),
     ("country_authority_mult", ModifKinds::Country),
     ("country_authority_per_subject_add", ModifKinds::Country),
+    ("country_ban_slavery_no_infamy_bool", ModifKinds::Country),
     ("country_block_government_reform_bool", ModifKinds::Country),
     ("country_bolster_attraction_factor", ModifKinds::Country),
     ("country_bolster_cost_mult", ModifKinds::Country),
     ("country_bureaucracy_add", ModifKinds::Country),
+    ("country_bureaucracy_cost_add", ModifKinds::Country),
     ("country_bureaucracy_investment_cost_factor_mult", ModifKinds::Country),
     ("country_bureaucracy_mult", ModifKinds::Country),
+    ("country_can_conscript_protected_subsistence_employment_bool", ModifKinds::Country),
     ("country_can_form_construction_company_bool", ModifKinds::Country),
+    ("country_can_found_cossack_host_bool", ModifKinds::Country),
     ("country_can_only_conscript_peasants_bool", ModifKinds::Country),
     ("country_cannot_be_subjugated_bool", ModifKinds::Country),
     ("country_cannot_be_target_for_law_imposition_bool", ModifKinds::Country),
     ("country_cannot_cancel_law_enactment_bool", ModifKinds::Country),
+    ("country_cannot_decrease_autonomy_bool", ModifKinds::Country),
     ("country_cannot_enact_laws_bool", ModifKinds::Country),
     ("country_cannot_join_power_bloc_bool", ModifKinds::Country),
     ("country_cannot_start_law_enactment_bool", ModifKinds::Country),
@@ -919,6 +978,8 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_disable_non_company_privatization_bool", ModifKinds::Country),
     ("country_disallow_aggressive_plays_bool", ModifKinds::Country),
     ("country_disallow_agitator_invites_bool", ModifKinds::Country),
+    ("country_disallow_army_creation_bool", ModifKinds::Country),
+    ("country_disallow_military_ship_construction_bool", ModifKinds::Country),
     ("country_disallow_trade_bool", ModifKinds::Country),
     ("country_disallow_trade_outside_canton_bool", ModifKinds::Country),
     ("country_disallow_trade_outside_kyushu_bool", ModifKinds::Country),
@@ -928,8 +989,9 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_electoral_confidence_over_time", ModifKinds::Country),
     ("country_expedition_events_explorer_mult", ModifKinds::Country),
     ("country_expenses_add", ModifKinds::Country),
-    ("country_financial_districts_buy_farms_likelyhood", ModifKinds::Country),
+    ("country_financial_districts_buy_farms_likelihood", ModifKinds::Country),
     ("country_flagship_interest_gain_mult", ModifKinds::Country),
+    ("country_frankenstein_company_bool", ModifKinds::Country),
     ("country_free_charters_add", ModifKinds::Country),
     ("country_forbid_electoral_fraud_bool", ModifKinds::Country),
     ("country_forbid_monopoly_bool", ModifKinds::Country),
@@ -944,11 +1006,13 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_government_wages_mult", ModifKinds::Country),
     ("country_higher_diplomatic_acceptance_same_religion_bool", ModifKinds::Country),
     ("country_higher_leverage_from_economic_dependence_bool", ModifKinds::Country),
+    ("country_homeland_infamy_reduction_bool", ModifKinds::Country),
     ("country_improve_relations_speed_mult", ModifKinds::Country),
     ("country_infamy_decay_mult", ModifKinds::Country),
     ("country_infamy_generation_mult", ModifKinds::Country),
     ("country_infamy_generation_against_unrecognized_mult", ModifKinds::Country),
     ("country_influence_add", ModifKinds::Country),
+    ("country_influence_cost_add", ModifKinds::Country),
     ("country_influence_mult", ModifKinds::Country),
     ("country_initiator_war_goal_maneuver_cost_mult", ModifKinds::Country),
     ("country_institution_size_change_speed_mult", ModifKinds::Country),
@@ -957,10 +1021,10 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_join_power_bloc_member_in_plays_bool", ModifKinds::Country),
     ("country_law_enactment_imposition_success_add", ModifKinds::Country),
     ("country_law_enactment_max_setbacks_add", ModifKinds::Country),
+    ("country_law_enactment_speed_mult", ModifKinds::Country),
     ("country_law_enactment_stall_add", ModifKinds::Country),
     ("country_law_enactment_stall_mult", ModifKinds::Country),
     ("country_law_enactment_success_add", ModifKinds::Country),
-    ("country_law_enactment_time_mult", ModifKinds::Country),
     ("country_leader_has_law_enactment_success_mult", ModifKinds::Country),
     ("country_legitimacy_base_add", ModifKinds::Country),
     ("country_legitimacy_govt_leader_clout_add", ModifKinds::Country),
@@ -974,10 +1038,11 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_leverage_generation_mult", ModifKinds::Country),
     ("country_leverage_resistance_add", ModifKinds::Country),
     ("country_leverage_resistance_mult", ModifKinds::Country),
+    ("country_liberate_without_secession_movement_bool", ModifKinds::Country),
     ("country_liberty_desire_add", ModifKinds::Country),
     ("country_liberty_desire_decrease_mult", ModifKinds::Country),
     ("country_liberty_desire_increase_mult", ModifKinds::Country),
-    ("country_liberty_desire_of_subjects_mult", ModifKinds::Country),
+    ("country_liberty_desire_of_subjects_add", ModifKinds::Country),
     ("country_limit_officers_qualifications_to_upper_strata", ModifKinds::Country),
     ("country_loan_interest_rate_add", ModifKinds::Country),
     ("country_loan_interest_rate_mult", ModifKinds::Country),
@@ -1003,12 +1068,18 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_no_advantage_loss_from_lack_of_interest_bool", ModifKinds::Country),
     ("country_non_state_religion_wages_mult", ModifKinds::Country),
     ("country_opposition_ig_approval_add", ModifKinds::Country),
+    ("country_other_country_socialist_economy_hostility_impact_add", ModifKinds::Country),
+    ("country_other_country_socialist_economy_hostility_impact_mult", ModifKinds::Country),
+    ("country_other_country_socialist_government_hostility_impact_add", ModifKinds::Country),
+    ("country_other_country_socialist_government_hostility_impact_mult", ModifKinds::Country),
     ("country_overlord_income_transfer_mult", ModifKinds::Country),
+    ("country_overlord_law_enactment_success_add", ModifKinds::Country),
     ("country_pact_leverage_generation_add", ModifKinds::Country),
     ("country_pact_leverage_generation_mult", ModifKinds::Country),
     ("country_party_whip_impact_add", ModifKinds::Country),
     ("country_piracy_income_add", ModifKinds::Country),
     ("country_port_connection_cost_mult", ModifKinds::Country),
+    ("country_power_bloc_formation_mandates_add", ModifKinds::Country),
     ("country_prestige_add", ModifKinds::Country),
     ("country_prestige_from_army_power_projection_mult", ModifKinds::Country),
     ("country_prestige_from_navy_power_projection_mult", ModifKinds::Country),
@@ -1020,15 +1091,21 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_radicals_from_conquest_mult", ModifKinds::Country),
     ("country_radicals_from_legitimacy_mult", ModifKinds::Country),
     ("country_reduced_liberty_desire_same_religion_bool", ModifKinds::Country),
+    ("country_reform_or_revolution_reform_bonus_add", ModifKinds::Country),
+    ("country_reform_or_revolution_revolution_bonus_add", ModifKinds::Country),
     ("country_resource_depletion_chance_mult", ModifKinds::Country),
     ("country_resource_discovery_chance_mult", ModifKinds::Country),
     ("country_revolution_clock_time_add", ModifKinds::Country),
     ("country_revolution_progress_add", ModifKinds::Country),
     ("country_revolution_progress_mult", ModifKinds::Country),
+    ("country_rlit_censorship_severity_add", ModifKinds::Country),
+    ("country_rlit_cultural_prestige_add", ModifKinds::Country),
+    ("country_rlit_intellectual_freedom_add", ModifKinds::Country),
     ("country_sailors_max_add", ModifKinds::Country),
     ("country_secession_clock_time_add", ModifKinds::Country),
     ("country_secession_progress_add", ModifKinds::Country),
     ("country_secession_progress_mult", ModifKinds::Country),
+    ("country_shared_language_infamy_reduction_bool", ModifKinds::Country),
     ("country_ship_construction_add", ModifKinds::Country),
     ("country_ship_construction_efficiency_add", ModifKinds::Country),
     ("country_ship_construction_goods_cost_mult", ModifKinds::Country),
@@ -1045,7 +1122,7 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_supply_ship_construction_ratio_add", ModifKinds::Country),
     ("country_support_independence_weekly_liberty_desire_add", ModifKinds::Country),
     ("country_support_separatism_resistance_mult", ModifKinds::Country),
-    ("country_support_separatism_separatism_mult", ModifKinds::Country),
+    ("country_support_separatism_strength_mult", ModifKinds::Country),
     ("country_suppression_attraction_factor", ModifKinds::Country),
     ("country_suppression_cost_mult", ModifKinds::Country),
     ("country_tax_income_add", ModifKinds::Country),
@@ -1062,7 +1139,9 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("country_voting_power_from_literacy_add", ModifKinds::Country),
     ("country_voting_power_mult", ModifKinds::Country),
     ("country_voting_power_wealth_threshold_add", ModifKinds::Country),
-    ("country_war_exhaustion_casualties_mult", ModifKinds::Country),
+    ("country_war_support_battles_decrease_mult", ModifKinds::Country),
+    ("country_war_support_battles_increase_mult", ModifKinds::Country),
+    ("country_war_support_casualties_mult", ModifKinds::Country),
     ("country_weekly_innovation_add", ModifKinds::Country),
     ("country_weekly_innovation_max_add", ModifKinds::Country),
     ("country_weekly_innovation_mult", ModifKinds::Country),
@@ -1087,6 +1166,7 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("military_formation_mobilization_speed_mult", ModifKinds::MilitaryFormation),
     ("military_formation_organization_gain_add", ModifKinds::MilitaryFormation),
     ("military_formation_organization_gain_mult", ModifKinds::MilitaryFormation),
+    ("political_movement_activism_growth_mult", ModifKinds::PoliticalMovement),
     ("political_movement_character_attraction_mult", ModifKinds::PoliticalMovement),
     ("political_movement_pop_attraction_mult", ModifKinds::PoliticalMovement),
     ("political_movement_radicalism_add", ModifKinds::PoliticalMovement),
@@ -1142,15 +1222,15 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("ship_hit_points_max_mult", ModifKinds::Ship),
     ("ship_hull_damage_add", ModifKinds::Ship),
     ("ship_hull_damage_mult", ModifKinds::Ship),
-    ("ship_interest_gain_add", ModifKinds::Ship),
-    ("ship_interest_gain_mult", ModifKinds::Ship),
     ("ship_marine_capacity_add", ModifKinds::Ship),
     ("ship_marine_capacity_mult", ModifKinds::Ship),
     ("ship_max_distance_to_port_add", ModifKinds::Ship),
     ("ship_max_distance_to_port_mult", ModifKinds::Ship),
     ("ship_movement_speed_add", ModifKinds::Ship),
     ("ship_movement_speed_mult", ModifKinds::Ship),
-    ("ship_naval_invasion_speed_mult", ModifKinds::Ship),
+    ("ship_naval_invasion_efficiency_mult", ModifKinds::Ship),
+    ("ship_power_projection_add", ModifKinds::Ship),
+    ("ship_power_projection_mult", ModifKinds::Ship),
     ("ship_readiness_gain_add", ModifKinds::Ship),
     ("ship_readiness_gain_mult", ModifKinds::Ship),
     ("ship_screening_add", ModifKinds::Ship),
@@ -1188,6 +1268,8 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("state_dependent_wage_add", ModifKinds::State),
     ("state_dependent_wage_mult", ModifKinds::State),
     ("state_devastation_decay_mult", ModifKinds::State),
+    ("state_disable_disband_prestige_penalty_bool", ModifKinds::State),
+    ("state_disallow_barracks_construction_bool", ModifKinds::State),
     ("state_disallow_incorporation_bool", ModifKinds::State),
     ("state_education_access_add", ModifKinds::State),
     ("state_education_access_wealth_add", ModifKinds::State),
@@ -1210,10 +1292,12 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("state_infrastructure_mult", ModifKinds::State),
     ("state_institution_impact_add", ModifKinds::State),
     ("state_literacy_growth_add", ModifKinds::State),
+    ("state_lower_strata_birth_rate_mult", ModifKinds::State),
     ("state_lower_strata_expected_sol_add", ModifKinds::State),
     ("state_lower_strata_standard_of_living_add", ModifKinds::State),
     ("state_loyalists_from_political_movements_mult", ModifKinds::State),
     ("state_max_trade_advantage_from_capacity_add", ModifKinds::State),
+    ("state_middle_strata_birth_rate_mult", ModifKinds::State),
     ("state_middle_strata_expected_sol_add", ModifKinds::State),
     ("state_middle_strata_standard_of_living_add", ModifKinds::State),
     ("state_migration_pull_add", ModifKinds::State),
@@ -1228,6 +1312,7 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("state_non_contiguous_incorporation_speed_mult", ModifKinds::State),
     ("state_non_homeland_colony_growth_speed_mult", ModifKinds::State),
     ("state_non_homeland_mortality_mult", ModifKinds::State),
+    ("state_orthodox_lower_strata_conversion_rate_add", ModifKinds::State),
     ("state_peasants_education_access_add", ModifKinds::State),
     ("state_political_strength_from_wealth_mult", ModifKinds::State),
     ("state_political_strength_from_welfare_mult", ModifKinds::State),
@@ -1253,10 +1338,11 @@ const MODIF_TABLE: &[(&str, ModifKinds)] = &[
     ("state_trade_advantage_same_religion_add", ModifKinds::State),
     ("state_trade_capacity_add", ModifKinds::State),
     ("state_trade_capacity_mult", ModifKinds::State),
-    ("state_trace_center_max_limit_add", ModifKinds::State),
+    ("state_trade_center_max_limit_add", ModifKinds::State),
     ("state_trade_quantity_mult", ModifKinds::State),
     ("state_turmoil_effects_mult", ModifKinds::State),
     ("state_unincorporated_starting_wages_mult", ModifKinds::State),
+    ("state_upper_strata_birth_rate_mult", ModifKinds::State),
     ("state_upper_strata_expected_sol_add", ModifKinds::State),
     ("state_upper_strata_standard_of_living_add", ModifKinds::State),
     ("state_urbanization_per_level_add", ModifKinds::State),
@@ -1645,4 +1731,15 @@ const MODIF_REMOVED_TABLE: &[(&str, &str)] = &[
     ("unit_navy_experience_gain_mult", "removed in 1.13"),
     ("unit_navy_offense_add", "removed in 1.13"),
     ("unit_navy_offense_mult", "removed in 1.13"),
+    ("character_supply_route_cost_mult", "removed in 1.13"),
+    (
+        "country_law_enactment_time_mult",
+        "replaced with `country_law_enactment_speed_mult` in 1.13.9",
+    ),
+    (
+        "country_war_exhaustion_casualties_mult",
+        "replaced with `country_war_support_casualties_mult` in 1.14",
+    ),
+    ("ship_interest_gain_add", "removed in 1.14"),
+    ("ship_interest_gain_mult", "removed in 1.14"),
 ];
