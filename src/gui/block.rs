@@ -5,7 +5,7 @@ use crate::block::{BV, Block, BlockItem, Comparator, Eq::Single, Field};
 use crate::data::gui::{GuiTemplate, GuiType};
 use crate::datacontext::DataContext;
 use crate::everything::Everything;
-use crate::gui::validate::validate_property;
+use crate::gui::validate::{sgui_name_from_datacontext, validate_property};
 use crate::gui::{BuiltinWidget, GuiValidation, PropertyContainer, WidgetProperty};
 use crate::helpers::{TigerHashMap, TigerHashSet};
 use crate::lowercase::Lowercase;
@@ -328,7 +328,47 @@ impl GuiBlock {
     /// Validate the property fields of this [`GuiBlock`] and all its contents.
     ///
     /// `container` is extra information to be used if `self.container` is `None`.
+    ///
+    /// A datacontext is valid for the block it is set in and for all the children of that block,
+    /// unless a child sets its own. It does not affect the siblings or the parent of the block.
+    /// `dc` is therefore not modified; this block gets its own copy.
     pub fn validate(
+        &self,
+        container: Option<PropertyContainer>,
+        data: &Everything,
+        dc: &mut DataContext,
+    ) {
+        let mut dc = dc.clone();
+        if let Some(name) = self.sgui_name() {
+            dc.set_sgui_name(name);
+        }
+        self.validate_inner(container, data, &mut dc);
+    }
+
+    /// Get the scripted gui that is set as datacontext directly on this block, whether in its own
+    /// properties or in those inherited from its base type. The last one set wins.
+    fn sgui_name(&self) -> Option<Token> {
+        let mut name = self.base.as_ref().and_then(|base| base.sgui_name());
+        for item in &self.items {
+            match item {
+                GuiItem::Property(WidgetProperty::datacontext, _, bv) => {
+                    if let Some(found) = sgui_name_from_datacontext(bv) {
+                        name = Some(found);
+                    }
+                }
+                GuiItem::Subst(_, gui_block) => {
+                    if let Some(found) = gui_block.sgui_name() {
+                        name = Some(found);
+                    }
+                }
+                _ => (),
+            }
+        }
+        name
+    }
+
+    /// Validate with a datacontext that has already been set up for this block.
+    fn validate_inner(
         &self,
         container: Option<PropertyContainer>,
         data: &Everything,
@@ -336,7 +376,7 @@ impl GuiBlock {
     ) {
         let container = self.container.or(container);
         if let Some(base) = &self.base {
-            base.validate(container, data, dc);
+            base.validate_inner(container, data, dc);
         }
 
         for item in &self.items {
@@ -345,7 +385,7 @@ impl GuiBlock {
                     validate_property(*prop, container, key, bv, data, dc);
                 }
                 GuiItem::Subst(_, gui_block) => {
-                    gui_block.validate(container, data, dc);
+                    gui_block.validate_inner(container, data, dc);
                 }
                 GuiItem::Widget(gui_block)
                 | GuiItem::ComplexProperty(gui_block)
@@ -372,7 +412,7 @@ impl GuiBlock {
                     validate_property(*prop, container, key, bv, data, dc);
                 }
                 GuiItem::Subst(_, gui_block) => {
-                    gui_block.validate(container, data, dc);
+                    gui_block.validate_inner(container, data, dc);
                 }
                 GuiItem::Widget(_)
                 | GuiItem::ComplexProperty(_)

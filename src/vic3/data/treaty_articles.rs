@@ -90,6 +90,8 @@ impl DbKind for TreatyArticle {
             "is_strait_access",
             "is_no_strait_closure",
             "is_no_tolls",
+            "is_one_time",
+            "show_in_lens",
         ];
         vd.field_list_choice("flags", flags);
 
@@ -204,6 +206,11 @@ impl DbKind for TreatyArticle {
         vd.field_trigger_builder("can_ratify", Tooltipped::Yes, |key| {
             build_article_treaty_sc(key, is_directed)
         });
+        vd.field_trigger_builder("can_propose", Tooltipped::Yes, |key| {
+            build_article_treaty_sc(key, is_directed)
+        });
+        // Evaluated on the country viewing the diplomatic lens
+        vd.field_trigger_rooted("show_in_lens", Tooltipped::No, Scopes::Country);
 
         for active in &["on_entry_into_force", "on_enforced"] {
             vd.field_effect_builder(active, Tooltipped::Yes, |key| {
@@ -259,7 +266,9 @@ impl DbKind for TreatyArticle {
             ];
             vd.field_choice("contestion_type", contestion_types);
 
-            for script_value in &["maneuvers", "infamy"] {
+            for script_value in
+                &["maneuvers", "infamy", "infamy_severity", "infamy_min", "infamy_max"]
+            {
                 vd.field_script_value_builder(script_value, |key| {
                     let mut sc = ScopeContext::new(Scopes::Country, key);
                     sc.define_name("target_country", Scopes::Country, key);
@@ -302,6 +311,7 @@ fn build_input_sc(key: &Token, input: &Token) -> ScopeContext {
         "building_type" => Scopes::BuildingType,
         "law_type" => Scopes::LawType,
         "country" => Scopes::Country,
+        "ship" => Scopes::Ship,
         _ => {
             return sc;
         }
@@ -368,7 +378,12 @@ fn validate_ai(block: &Block, data: &Everything, required_inputs: &[Token], is_d
     vd.field_integer("combined_acceptance_cap_max");
     vd.field_integer("combined_acceptance_cap_min");
     vd.field_script_value_builder("inherent_accept_score", |key| {
-        build_article_sc(key, is_directed)
+        let mut sc = build_article_sc(key, is_directed);
+        sc.define_name("other_country", Scopes::Country, key);
+        // These two are only set when applicable, and should be tested with `exists`
+        sc.define_name("is_treaty_active", Scopes::Bool, key);
+        sc.define_name("is_renegotiation", Scopes::Bool, key);
+        sc
     });
     vd.field_script_value_builder("contextual_accept_score", |key| {
         build_article_treaty_sc(key, is_directed)

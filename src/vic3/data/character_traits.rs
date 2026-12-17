@@ -34,11 +34,11 @@ impl DbKind for CharacterTrait {
         vd.req_field("texture");
         vd.field_item("texture", Item::File);
 
-        vd.field_validated_block("character_modifier", |block, data| {
+        vd.multi_field_validated_block("character_modifier", |block, data| {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, ModifKinds::Character, vd);
         });
-        vd.field_validated_block("command_modifier", |block, data| {
+        vd.multi_field_validated_block("command_modifier", |block, data| {
             let vd = Validator::new(block, data);
             validate_modifs(
                 block,
@@ -47,20 +47,20 @@ impl DbKind for CharacterTrait {
                 vd,
             );
         });
-        vd.field_validated_block("country_modifier", |block, data| {
+        vd.multi_field_validated_block("country_modifier", |block, data| {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, ModifKinds::Character | ModifKinds::Country, vd);
         });
         // undocumented
-        vd.field_validated_block("agitator_modifier", |block, data| {
+        vd.multi_field_validated_block("agitator_modifier", |block, data| {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, ModifKinds::Character | ModifKinds::PoliticalMovement, vd);
         });
-        vd.field_validated_block("interest_group_modifier", |block, data| {
+        vd.multi_field_validated_block("interest_group_modifier", |block, data| {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, ModifKinds::Character | ModifKinds::InterestGroup, vd);
         });
-        vd.field_validated_block("executive_modifier", |block, data| {
+        vd.multi_field_validated_block("executive_modifier", |block, data| {
             let vd = Validator::new(block, data);
             validate_modifs(block, data, ModifKinds::Character | ModifKinds::Building, vd);
         });

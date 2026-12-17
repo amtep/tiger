@@ -35,10 +35,9 @@ fn bench_multiple(c: &mut Criterion) {
 
     if let Some(modfile_dir) = config.modfile_dir {
         let modfile_dir = workspace_path(&modfile_dir);
-        let iter =
-            fs::read_dir(modfile_dir).unwrap().filter_map(|entry| entry.ok()).filter_map(|entry| {
-                entry.file_name().to_string_lossy().ends_with(".mod").then(|| entry.path())
-            });
+        let iter = fs::read_dir(modfile_dir).unwrap().filter_map(Result::ok).filter_map(|entry| {
+            entry.file_name().to_string_lossy().ends_with(".mod").then(|| entry.path())
+        });
         modfile_paths.extend(iter);
     }
 

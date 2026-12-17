@@ -37,6 +37,8 @@ impl DbKind for InterestTierType {
         vd.field_item("small_icon", Item::File);
         vd.field_integer("rank");
         vd.field_numeric("min_involvement");
+        vd.field_numeric("neighbor_involvement");
+        vd.field_numeric("leverage_generation_mult");
         vd.field_numeric("max_involvement");
 
         vd.field_validated_block("state_modifier", |block, data| {
