@@ -7,6 +7,7 @@ use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
 use crate::scopes::Scopes;
 use crate::token::Token;
+use crate::validate::validate_possibly_named_color;
 use crate::validator::Validator;
 
 #[derive(Clone, Debug)]
@@ -22,15 +23,7 @@ impl ScriptedProgressBar {
     }
 }
 
-const BAR_TYPES: &[&str] = &[
-    "default",
-    "default_green",
-    "default_bad",
-    "double_sided_gold",
-    "double_sided_bad",
-    // undocumented
-    "double_sided_two_spains",
-];
+const BAR_TYPES: &[&str] = &["default", "default_green", "default_bad"];
 
 impl DbKind for ScriptedProgressBar {
     fn validate(&self, key: &Token, block: &Block, data: &Everything) {
@@ -46,16 +39,43 @@ impl DbKind for ScriptedProgressBar {
         vd.field_bool("is_inverted");
 
         vd.field_numeric("start_value");
-        vd.field_numeric("min_value");
-        vd.field_numeric("max_value");
+        // These can be script values, evaluated in the journal entry's scope
+        vd.field_script_value_no_breakdown_rooted("min_value", Scopes::JournalEntry);
+        vd.field_script_value_no_breakdown_rooted("max_value", Scopes::JournalEntry);
 
-        vd.req_field_one_of(BAR_TYPES);
+        vd.replaced_field(
+            "double_sided_gold",
+            "double sided bars are now defined via custom looks",
+        );
+        vd.replaced_field("double_sided_bad", "double sided bars are now defined via custom looks");
+        vd.replaced_field(
+            "double_sided_two_spains",
+            "double sided bars are now defined via custom looks",
+        );
+
+        // The ready-made looks. These are optional since 1.15; a custom look can be defined instead.
         for field in BAR_TYPES {
             vd.field_bool(field);
         }
+        for field in
+            &["progress_texture", "background_texture", "glow_texture", "glow_line_texture"]
+        {
+            vd.field_item(field, Item::File);
+        }
+        vd.field_validated("color", validate_possibly_named_color);
+        vd.field_bool("marker");
+        vd.field_item("left_icon", Item::File);
+        vd.field_item("right_icon", Item::File);
 
         for field in &["weekly_progress", "monthly_progress", "yearly_progress"] {
-            vd.field_script_value_rooted(field, Scopes::Country);
+            vd.field_script_value_builder(field, |key| {
+                // The root is the journal entry's country, or nothing if the journal entry
+                // is contextless.
+                let mut sc = ScopeContext::new(Scopes::Country | Scopes::None, key);
+                sc.define_name("journal_entry", Scopes::JournalEntry, key);
+                sc.define_name("target", Scopes::all(), key);
+                sc
+            });
         }
     }
 }

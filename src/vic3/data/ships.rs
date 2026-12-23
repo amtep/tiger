@@ -61,6 +61,8 @@ impl DbKind for ShipType {
         });
 
         vd.field_item("ship_group", Item::ShipGroup);
+        vd.field_item("ai_ship_category", Item::AiShipCategory);
+        vd.field_numeric("vulnerability_exploitation");
 
         vd.field_validated_block("construction_goods", |block, data| {
             let vd = Validator::new(block, data);

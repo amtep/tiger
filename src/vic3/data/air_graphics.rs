@@ -37,6 +37,13 @@ impl DbKind for AirGraphics {
 
         vd.field_trigger_rooted("possible", Tooltipped::No, Scopes::Country);
         vd.field_numeric("entity_length");
+        // Migration settings
+        vd.field_list_numeric_exactly("breeding_latitude", 2);
+        vd.field_list_numeric_exactly("wintering_latitude", 2);
+        vd.field_list_items("breeding_regions", Item::StrategicRegion);
+        vd.field_list_items("wintering_regions", Item::StrategicRegion);
+        vd.field_list_choice("depart_in", &["spring", "summer", "autumn", "winter"]);
+        vd.field_list_choice("return_in", &["spring", "summer", "autumn", "winter"]);
         vd.field_numeric("speed");
         vd.field_integer("max_count");
         vd.field_numeric("height");

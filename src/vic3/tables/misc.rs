@@ -6,7 +6,7 @@ pub const COMPANY_CATEGORIES: &[&str] = &[
     "capitalist_owned",
 ];
 
-// LAST UPDATED VIC3 VERSION 1.12.2
+// LAST UPDATED VIC3 VERSION 1.15.3
 pub const DLC_FEATURES_VIC3: &[&str] = &[
     "voice_of_the_people_content",
     "voice_of_the_people_preorder",
@@ -33,15 +33,15 @@ pub const DLC_FEATURES_VIC3: &[&str] = &[
     "ep2_content",
     "ep2_cosmetics",
     "ship_designer",
+    "ip5_content",
+    "ip5_cosmetics",
+    "regional_exile_pools",
 ];
 
 /// A list of music provided by DLCs, for people who don't have them
 pub const DLC_MUSIC: &[&str] = &[
     // TODO
 ];
-
-// LAST UPDATED VIC3 VERSION 1.3.6
-pub const EVENT_CATEGORIES: &[&str] = &["enactment", "revolution"];
 
 // LAST UPDATED VIC3 VERSION 1.3.6
 pub const APPROVALS: &[&str] = &["angry", "unhappy", "neutral", "happy", "loyal"];
@@ -106,6 +106,44 @@ pub const SECRET_GOALS: &[&str] = &[
     "defy",
 ];
 
+// LAST UPDATED VIC3 VERSION 1.15.3
+pub const WAR_GOAL_KINDS: &[&str] = &[
+    "annex_country",
+    "ban_slavery",
+    "colonization_rights",
+    "conquer_state",
+    "contain_threat",
+    "enforce_treaty_article",
+    "force_nationalization",
+    "foreign_investment_rights",
+    "humiliation",
+    "increase_autonomy",
+    "independence",
+    "join_power_bloc",
+    "leave_power_bloc",
+    "liberate_country",
+    "liberate_subject",
+    "make_subject",
+    "release_as_subject",
+    "break_enforced_treaties",
+    "demand_no_strait_closure",
+    "demand_no_tolls",
+    "demand_strait_access",
+    "demand_toll_exemption",
+    "open_market",
+    "reduce_autonomy",
+    "regime_change",
+    "return_state",
+    "revoke_all_claims",
+    "revoke_claim",
+    "secession",
+    "take_treaty_port",
+    "transfer_subject",
+    "unification",
+    "unification_leadership",
+    "custom",
+];
+
 // LAST UPDATED VIC3 VERSION 1.3.6
 pub const STANCES: &[&str] =
     &["strongly_disapprove", "disapprove", "neutral", "approve", "strongly_approve"];
@@ -146,9 +184,19 @@ pub const TREATY_ARTICLE_CATEGORIES: &[&str] = &[
     "other",
 ];
 
-// LAST UPDATED VIC3 VERSION 1.13
-pub const CHARACTER_ARCHETYPES: &[&str] =
-    &["politician", "general", "admiral", "executive", "agitator", "ruler", "heir", "magnate"];
+// LAST UPDATED VIC3 VERSION 1.15.3
+pub const CHARACTER_ARCHETYPES: &[&str] = &[
+    "politician",
+    "general",
+    "admiral",
+    "executive",
+    "agitator",
+    "ruler",
+    "heir",
+    "magnate",
+    "favorite",
+    "other",
+];
 
 // LAST UPDATED VIC3 VERSION 1.7.1
 // Taken from common/labels/00_terrain_labels.txt and the unit_offense_ and unit_defense_ modifs.

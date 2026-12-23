@@ -62,7 +62,7 @@ pub fn update(current_version: &str, target_version: Option<&str>) -> Result<(),
             #[cfg(target_os = "linux")]
             let bin_path = format!("{BIN_NAME}-linux-v{{{{version}}}}/{BIN_NAME}");
             #[cfg(target_os = "windows")]
-            let bin_path = format!("{}.exe", BIN_NAME);
+            let bin_path = format!("{BIN_NAME}.exe");
 
             let mut updater = UpdateBuilder::new();
             updater
