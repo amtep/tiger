@@ -691,6 +691,7 @@ pub const ON_ACTION_SCOPES: &str = "
 		defender = character
 		claimant = character
 		war = war # undocumented
+		list = { target_titles = landed_title }
 	}
 	on_war_won_attacker = on_war_started
 	on_war_won_defender = on_war_started
