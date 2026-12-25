@@ -1454,7 +1454,14 @@ pub fn validate_target_ok_this(
                     // TODO: check side_effects
                     #[cfg(feature = "jomini")]
                     data.script_values.validate_call(part, data, sc);
-                    sc.replace(Scopes::Value, part.clone());
+                    // A `yes` or `no` script value is a boolean here, but not on the
+                    // left-hand side (verified in CK3 1.21.2).
+                    let scopes = if data.script_value_is_bool(part.as_str()) {
+                        Scopes::Bool
+                    } else {
+                        Scopes::Value
+                    };
+                    sc.replace(scopes, part.clone());
                 } else if !(is_removed_link_last(part, part_flags)
                     && trigger_comparevalue(part, data).is_some())
                     && let Some((inscopes, outscope)) = scope_to_scope(part, sc.scopes(data))
