@@ -1,0 +1,7 @@
+﻿test_in_a_subfolder = {
+	character_target = 1001
+
+	effect = {
+		frobnicate_in_a_subfolder = yes
+	}
+}

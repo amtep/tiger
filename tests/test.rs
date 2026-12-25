@@ -279,3 +279,102 @@ fn test_mod3() {
     dbg!(&reports);
     assert!(reports.is_empty());
 }
+
+#[test]
+fn test_mod4() {
+    let mut reports = check_mod_helper("mod4");
+
+    let valid = "tests/valid_tests.txt";
+    let report = take_report_contains(&mut reports, valid, "");
+    assert!(dbg!(report).is_none());
+
+    let invalid = "tests/invalid_tests.txt";
+    let expected = [
+        (
+            "title k_missing not defined in common/landed_titles/",
+            2,
+            17,
+            "scripted test title_target that does not exist",
+        ),
+        (
+            "character 4040 not defined in history/characters/",
+            6,
+            21,
+            "scripted test character_target that does not exist",
+        ),
+        (
+            "title k_absent not defined in common/landed_titles/",
+            12,
+            18,
+            "scripted test target block with a title that does not exist",
+        ),
+        ("unknown token `is_bamboozled`", 20, 3, "scripted test with an unknown trigger in assert"),
+        ("unknown token `frobnicate_character`", 28, 3, "scripted test with an unknown effect"),
+        (
+            "unknown token `is_frobnicated`",
+            36,
+            3,
+            "scripted test with an unknown trigger in expect",
+        ),
+        (
+            "scope:never_saved might not be available here",
+            44,
+            3,
+            "scripted test with a scope that is never saved",
+        ),
+        (
+            "scope:saved_too_late might not be available here",
+            54,
+            3,
+            "scripted test with a scope saved after it is used",
+        ),
+        (
+            "`scope:short_lived` was temporary and is no longer available here",
+            72,
+            3,
+            "scripted test with a temporary scope used in a later part",
+        ),
+        (
+            "`is_alive` is for character but scope seems to be landed title",
+            82,
+            3,
+            "scripted test with a trigger for the wrong root scope",
+        ),
+        (
+            "`is_alive` is for character but scope seems to be none",
+            88,
+            3,
+            "scripted test with a trigger but no root",
+        ),
+        ("unknown field `titel_target`", 94, 2, "scripted test with a misspelled field"),
+        ("required field `flag` missing", 98, 11, "scripted test target block without a flag"),
+        (
+            "target needs a `character_target` or a `title_target`",
+            104,
+            11,
+            "scripted test target block that names nothing",
+        ),
+        (
+            "target flag `twice` is used by an earlier target",
+            115,
+            10,
+            "scripted test target blocks with the same flag",
+        ),
+    ];
+    for (msg, line, column, case) in expected {
+        take_report_pointer(&mut reports, invalid, msg, line, column).expect(case);
+    }
+
+    let nested = "tests/nested/nested_tests.txt";
+    let report = take_report_pointer(
+        &mut reports,
+        nested,
+        "unknown token `frobnicate_in_a_subfolder`",
+        5,
+        3,
+    );
+    report.expect("scripted test in a subfolder");
+
+    dbg!(&reports);
+    assert!(reports.is_empty());
+}
