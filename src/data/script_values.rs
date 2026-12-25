@@ -87,6 +87,23 @@ impl ScriptValues {
         self.script_values.contains_key(key)
     }
 
+    /// Return true iff the script value `key` is `yes` or `no`, directly or by name.
+    pub fn is_bool(&self, key: &str) -> bool {
+        let mut key = key;
+        // A chain of names longer than the number of script values is a loop.
+        for _ in 0..self.script_values.len() {
+            let Some(token) = self.script_values.get(key).and_then(|item| item.bv.get_value())
+            else {
+                return false;
+            };
+            if token.is("yes") || token.is("no") {
+                return true;
+            }
+            key = token.as_str();
+        }
+        false
+    }
+
     pub fn iter_keys(&self) -> impl Iterator<Item = &Token> {
         self.script_values.values().map(|item| &item.key)
     }
