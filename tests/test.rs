@@ -279,3 +279,15 @@ fn test_mod3() {
     dbg!(&reports);
     assert!(reports.is_empty());
 }
+
+#[test]
+fn test_great_project_type_name() {
+    let mut reports = check_mod_helper("great_projects");
+    take_report_contains(
+        &mut reports,
+        "common/scripted_triggers/planning.txt",
+        "missing_project not defined in common/great_projects/types/",
+    )
+    .expect("an unknown project key should be reported");
+    assert!(reports.is_empty(), "{reports:#?}");
+}
