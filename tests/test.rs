@@ -311,3 +311,24 @@ fn test_data_binding_method_collision() {
         .expect("a method on the wrong datatype");
     assert!(reports.is_empty(), "{reports:#?}");
 }
+
+#[test]
+fn test_validation_hints() {
+    use tiger_lib::{Confidence, Severity};
+
+    let mut reports = check_mod_helper("validation_hints");
+    let visuals = "common/artifacts/visuals/visuals.txt";
+    let triggers = "common/scripted_triggers/triggers.txt";
+    for (path, line, msg, severity, confidence) in [
+        (visuals, 1, "at least one usable `asset`", Severity::Warning, Confidence::Reasonable),
+        (visuals, 5, "at least one asset is eligible", Severity::Tips, Confidence::Weak),
+        (triggers, 6, "`has_activity_state` logs", Severity::Warning, Confidence::Weak),
+    ] {
+        let (report, pointers) = take_report_contains(&mut reports, path, msg)
+            .unwrap_or_else(|| panic!("missing {msg:?} in {path}"));
+        assert_eq!(pointers[0].loc.line, line);
+        assert_eq!((report.severity, report.confidence), (severity, confidence));
+    }
+    // Complementary assets, guarded triggers and no_scope_inference are silent.
+    assert!(reports.is_empty(), "{reports:#?}");
+}
