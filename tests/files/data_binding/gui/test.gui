@@ -1,0 +1,11 @@
+container = {
+    datacontext = "[GuiScope.SetRoot(GetPlayer.MakeScope).GetScriptValueBreakdown('test')]"
+    raw_text = "[GuiScope.GetScriptValueBreakdown('test').GetName]"
+    raw_text = "[GetScriptValueBreakdown('a', 'b')]"
+    raw_text = "[Concatenate(GetScriptValueBreakdown('a', 'b'), 'c')]"
+    visible = "[Title.IsNomad]"
+    visible = "[IsNomad(Title)]"
+    raw_text = "[GetScriptValueBreakdown('a')]"
+    datacontext = "[GuiScope.GetScriptValueBreakdown('a', 'b')]"
+    visible = "[GetPlayer.IsNomad]"
+}

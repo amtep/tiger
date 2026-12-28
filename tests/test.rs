@@ -291,3 +291,23 @@ fn test_great_project_type_name() {
     .expect("an unknown project key should be reported");
     assert!(reports.is_empty(), "{reports:#?}");
 }
+
+#[test]
+fn test_data_binding_method_collision() {
+    let mut reports = check_mod_helper("data_binding");
+    let gui = "gui/test.gui";
+
+    take_report_pointer(&mut reports, gui, "wrong number of arguments for macro", 8, 18)
+        .expect("invalid global macro call");
+    take_report_pointer(
+        &mut reports,
+        gui,
+        "GetScriptValueBreakdown takes 1 arguments but was given 2 here",
+        9,
+        30,
+    )
+    .expect("invalid method call");
+    take_report_pointer(&mut reports, gui, "IsNomad cannot follow a Character promote", 10, 27)
+        .expect("a method on the wrong datatype");
+    assert!(reports.is_empty(), "{reports:#?}");
+}

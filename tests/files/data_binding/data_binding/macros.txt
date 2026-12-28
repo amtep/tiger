@@ -1,0 +1,9 @@
+﻿macro = {
+    definition = "GetScriptValueBreakdown(A,B)"
+    replace_with = "Concatenate(A,B)"
+}
+
+macro = {
+    definition = "IsNomad(Target)"
+    replace_with = "Target.IsNomad"
+}
