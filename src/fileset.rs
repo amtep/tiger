@@ -24,7 +24,8 @@ use crate::modfile::ModFile;
 use crate::parse::ParserMemory;
 use crate::pathtable::{PathTable, PathTableIndex};
 use crate::report::{
-    ErrorKey, Severity, add_loaded_dlc_root, add_loaded_mod_root, err, fatal, report,
+    ErrorKey, Severity, add_loaded_dlc_root, add_loaded_mod_root, err, fatal,
+    register_vanilla_original, report,
 };
 use crate::token::Token;
 use crate::util::fix_slashes_for_target_platform;
@@ -541,6 +542,20 @@ impl Fileset {
         // This sorts by pathname but where pathnames are equal it places `Mod` entries after `Vanilla` entries
         // and `LoadedMod` entries between them in order
         self.files.sort();
+
+        // Remember which vanilla files the mod overrides, because only the mod's entry is kept below.
+        let mut vanilla: Option<&FileEntry> = None;
+        for entry in &self.files {
+            if entry.kind == FileKind::Vanilla {
+                vanilla = Some(entry);
+            } else if entry.kind == FileKind::Mod
+                && let Some(vanilla) = vanilla
+                && vanilla.path == entry.path
+                && vanilla.stage == entry.stage
+            {
+                register_vanilla_original(entry.fullpath.clone(), vanilla.fullpath.clone());
+            }
+        }
 
         // When there are identical paths, only keep the last entry of them.
         for entry in self.files.drain(..) {

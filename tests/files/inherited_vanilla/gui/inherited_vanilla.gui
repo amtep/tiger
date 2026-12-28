@@ -1,0 +1,30 @@
+# This comment and the container below shift the inherited lines.
+container = {
+    datacontext = "[GetDecisionWithKey('mod_only')]"
+}
+
+container = {
+    name = "unique"
+
+	datacontext = "[GetDecisionWithKey('inherited_unique')]"
+    visible = no
+}
+
+container = {
+    name = "second"
+    datacontext = "[GetDecisionWithKey('inherited_by_context')]"
+}
+
+container = {
+    datacontext = "[GetDecisionWithKey('inherited_ambiguous')]"
+}
+
+container = {
+    name = "elsewhere"
+    datacontext = "[GetDecisionWithKey('inherited_moved')]"
+}
+
+container = {
+    name = "info"
+    raw_text = "[getplayer]"
+}
