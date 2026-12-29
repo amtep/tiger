@@ -65,6 +65,7 @@ pub mod provinces;
 pub mod religions;
 pub mod scripted_buttons;
 pub mod scripted_progress_bars;
+pub mod scripted_tests;
 pub mod ship_modifications;
 pub mod ship_names;
 pub mod ships;
