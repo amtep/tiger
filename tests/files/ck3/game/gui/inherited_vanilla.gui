@@ -1,0 +1,34 @@
+# Overridden by the inherited_vanilla mod.
+container = {
+    name = "unique"
+    datacontext = "[GetDecisionWithKey('inherited_unique')]"
+    visible = no
+}
+
+container = {
+    name = "first"
+    datacontext = "[GetDecisionWithKey('inherited_by_context')]"
+}
+
+container = {
+    name = "second"
+    datacontext = "[GetDecisionWithKey('inherited_by_context')]"
+}
+
+container = {
+    datacontext = "[GetDecisionWithKey('inherited_ambiguous')]"
+}
+
+container = {
+    datacontext = "[GetDecisionWithKey('inherited_ambiguous')]"
+}
+
+container = {
+    name = "moved"
+    datacontext = "[GetDecisionWithKey('inherited_moved')]"
+}
+
+container = {
+    name = "info"
+    raw_text = "[getplayer]"
+}

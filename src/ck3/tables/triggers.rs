@@ -353,7 +353,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Scopes::Character,
         "can_plan_great_project_in_province",
         Block(&[
-            ("type_name", Scope(Scopes::GreatProjectType)),
+            ("type_name", Item(Item::GreatProjectType)),
             ("province", Scope(Scopes::Province)),
         ]),
     ),

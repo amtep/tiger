@@ -242,6 +242,18 @@ pub fn validate_datatypes(
         #[cfg(any(feature = "ck3", feature = "vic3"))]
         if Game::is_ck3() || Game::is_vic3() {
             while let Some(binding) = data.data_bindings.get(codes[i].name.as_str()) {
+                // A global macro can share its name with a method on the current datatype.
+                if i > 0 {
+                    let name = codes[i].name.as_str();
+                    let method = if i + 1 < codes.len() || expect_promote {
+                        lookup_promote(name, curtype)
+                    } else {
+                        lookup_function(name, curtype)
+                    };
+                    if !matches!(method, LookupResult::NotFound) {
+                        break;
+                    }
+                }
                 if let Some(replacement) = binding.replace(&codes[i]) {
                     macro_count += 1;
                     if macro_count > 255 {

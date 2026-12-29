@@ -1,4 +1,4 @@
-use crate::block::{BV, Block};
+use crate::block::{BV, Block, Field};
 use crate::ck3::modif::ModifKinds;
 use crate::ck3::tables::misc::{ARTIFACT_RARITIES, SUPPORT_TYPES};
 use crate::context::ScopeContext;
@@ -7,7 +7,7 @@ use crate::everything::Everything;
 use crate::game::GameFlags;
 use crate::item::{Item, ItemLoader};
 use crate::modif::{validate_modifs, verify_modif_exists};
-use crate::report::{ErrorKey, Severity, untidy, warn};
+use crate::report::{ErrorKey, Severity, tips, untidy, warn};
 use crate::scopes::Scopes;
 use crate::token::Token;
 use crate::tooltipped::Tooltipped;
@@ -177,31 +177,97 @@ impl DbKind for ArtifactVisual {
             warn(ErrorKey::Validation).msg(msg).loc(key).push();
         }
 
-        // `portrait_asset` falls back to `asset`, so only `asset` needs an unconditional entry
+        // Per _visuals.info, portrait_asset falls back to asset.
         for field in ["asset", "portrait_asset"] {
-            unconditional = false;
             vd.multi_field_validated(field, |bv, data| match bv {
                 BV::Value(asset) => {
-                    unconditional = true;
                     data.verify_exists(Item::Asset, asset);
                 }
                 BV::Block(block) => {
                     let mut vd = Validator::new(block, data);
-                    if !block.has_key("trigger") {
-                        unconditional = true;
-                    }
+                    vd.req_field("reference");
                     vd.field_trigger("trigger", Tooltipped::No, &mut sc);
                     vd.field_validated_value("reference", |_, mut vd| {
                         vd.item(Item::Asset);
                     });
                 }
             });
-            if field == "asset" && !unconditional {
-                let msg = "needs at least one asset without a trigger";
-                warn(ErrorKey::Validation).msg(msg).loc(key).push();
+        }
+        match asset_coverage(block, |name| data.get_trigger(name).map(|t| &t.block)) {
+            AssetCoverage::Missing => {
+                warn(ErrorKey::Validation).msg("needs at least one usable `asset`").loc(key).push();
+            }
+            AssetCoverage::Conditional => {
+                let msg = "check that at least one asset is eligible whenever this visual is used";
+                tips(ErrorKey::Validation).weak().msg(msg).loc(key).push();
+            }
+            AssetCoverage::Covered => {}
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AssetCoverage {
+    Missing,
+    Conditional,
+    Covered,
+}
+
+// CK3 picks a random eligible asset. An unconditional entry would also compete
+// with the intended regional variants, so look for a complementary NOR instead.
+fn asset_coverage<'a, F>(visual: &'a Block, lookup: F) -> AssetCoverage
+where
+    F: Fn(&Token) -> Option<&'a Block>,
+{
+    let mut positive = Vec::new();
+    let mut negative = Vec::new();
+    let mut coverage = AssetCoverage::Missing;
+    for Field(_, _, asset) in visual.iter_fields().filter(|f| f.key().is("asset")) {
+        let BV::Block(asset) = asset else { return AssetCoverage::Covered };
+        if asset.get_field_value("reference").is_none() {
+            continue;
+        }
+        let Some(trigger) = asset.get_field_block("trigger") else { return AssetCoverage::Covered };
+        if trigger.num_items() == 0 {
+            return AssetCoverage::Covered;
+        }
+        let mut condition = sole_condition(trigger);
+        if let Some(Field(name, _, BV::Value(value))) = condition {
+            if name.is("always") && value.is("no") {
+                continue;
+            }
+            if name.is("always") && value.is("yes") {
+                return AssetCoverage::Covered;
+            }
+            if value.is("yes") {
+                condition = lookup(name).filter(|b| b.source.is_none()).and_then(sole_condition);
+            }
+        }
+        coverage = AssetCoverage::Conditional;
+        if let Some(Field(name, _, BV::Block(conditions))) = condition {
+            match name.as_str() {
+                "OR" => positive.extend(conditions.iter_fields()),
+                "NOR" => negative.push(conditions),
+                _ => (),
             }
         }
     }
+    if negative.iter().any(|nor| {
+        nor.num_items() > 0
+            && nor.iter_items().all(|item| {
+                item.get_field().is_some_and(|f| positive.iter().any(|p| p.equivalent(f)))
+            })
+    }) {
+        return AssetCoverage::Covered;
+    }
+    coverage
+}
+
+fn sole_condition(trigger: &Block) -> Option<&Field> {
+    if trigger.num_items() != 1 {
+        return None;
+    }
+    trigger.iter_fields().next().filter(|f| f.is_eq())
 }
 
 #[derive(Clone, Debug)]
@@ -303,5 +369,50 @@ impl DbKind for ArtifactBlueprint {
         });
 
         vd.field_item("template", Item::ArtifactTemplate);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AssetCoverage, asset_coverage};
+    use crate::parse::pdxfile::parse_pdx_internal;
+
+    fn coverage(script: &'static str) -> AssetCoverage {
+        let visual = parse_pdx_internal(script, "artifact visual");
+        let fallback = parse_pdx_internal(
+            "NOR = { style = { TYPE = a } style = { TYPE = b } }",
+            "scripted trigger",
+        );
+        asset_coverage(&visual, |name| name.is("fallback").then_some(&fallback))
+    }
+
+    #[test]
+    fn asset_coverage_requires_a_main_asset() {
+        assert_eq!(coverage("portrait_asset = portrait"), AssetCoverage::Missing);
+        assert_eq!(coverage("asset = {}"), AssetCoverage::Missing);
+        assert_eq!(
+            coverage("asset = { trigger = { always = no } reference = x }"),
+            AssetCoverage::Missing
+        );
+        assert_eq!(coverage("asset = x"), AssetCoverage::Covered);
+        assert_eq!(coverage("asset = { reference = x }"), AssetCoverage::Covered);
+    }
+
+    #[test]
+    fn asset_coverage_matches_scripted_complement_across_assets() {
+        let visual = "
+            asset = { trigger = { OR = { style = { TYPE = b } } } reference = x }
+            asset = { trigger = { OR = { style = { TYPE = a } } } reference = y }
+            asset = { trigger = { fallback = yes } reference = z }";
+        assert_eq!(coverage(visual), AssetCoverage::Covered);
+    }
+
+    #[test]
+    fn asset_coverage_preserves_gaps_in_conditions() {
+        let visual = "
+            asset = { trigger = { OR = { style = { TYPE = a } style = { TYPE = c } } } reference = x }
+            asset = { trigger = { OR = { style = { TYPE = b } } rare = yes } reference = y }
+            asset = { trigger = { fallback = yes } reference = z }";
+        assert_eq!(coverage(visual), AssetCoverage::Conditional);
     }
 }

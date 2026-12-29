@@ -13,6 +13,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use encoding_rs::{UTF_8, WINDOWS_1252};
 
+use crate::fileset::FileKind;
 use crate::helpers::{TigerHashMap, TigerHashSet};
 use crate::macros::MACRO_MAP;
 use crate::parse::ignore::IgnoreFilter;
@@ -62,6 +63,9 @@ pub struct Errors<'a> {
     // The range is decomposed into its start and end bounds in order to
     // avoid dyn shenanigans with the RangeBounds trait.
     ignore: TigerHashMap<&'a Path, Vec<IgnoreEntry>>,
+
+    /// Maps the full path of each mod file that overrides a vanilla file to that file's full path.
+    vanilla_originals: TigerHashMap<PathBuf, PathBuf>,
 
     /// All reports that passed the checks, stored here to be sorted before being emitted all at once.
     /// The "abbreviated" reports don't participate in this. They are still emitted immediately.
@@ -182,6 +186,36 @@ impl Errors<'_> {
         reports
     }
 
+    /// If the offending line was already in the vanilla file that the mod file overrides,
+    /// then add a hint about that to the report's info.
+    ///
+    /// This is done when emitting so that it can't affect filtering, suppression, or sorting.
+    fn add_vanilla_hint<'r>(
+        &self,
+        report: &'r LogReportMetadata,
+        pointers: &LogReportPointers,
+    ) -> Cow<'r, LogReportMetadata> {
+        if report.style == LogReportStyle::Full
+            && let Some(pointer) = pointers.first()
+            && pointer.loc.kind == FileKind::Mod
+            && let Some(original) = self.vanilla_originals.get(pointer.loc.fullpath())
+            && let Some(line) = self.cache.find_line_in_original(pointer.loc, original)
+        {
+            // Show the relative path, not the location of the user's game installation.
+            let path = pointer.loc.pathname().display();
+            let hint = format!(
+                "The same line appears in the base game at {path}:{line}. Check whether your mod changes its meaning."
+            );
+            let mut report = report.clone();
+            report.info = Some(match report.info {
+                Some(info) => format!("{info}\n{hint}"),
+                None => hint,
+            });
+            return Cow::Owned(report);
+        }
+        Cow::Borrowed(report)
+    }
+
     /// Print the stored reports.
     /// Set `json` if they should be printed as a JSON array. Otherwise they are printed in the
     /// default output format.
@@ -209,12 +243,13 @@ impl Errors<'_> {
                     _ = writeln!(output, ",");
                 }
                 first = false;
-                log_report_json(self, output, report, pointers);
+                log_report_json(self, output, &self.add_vanilla_hint(report, pointers), pointers);
             }
             _ = writeln!(output, "\n]");
         } else {
             for (report, pointers, additional) in &reports {
-                log_report(self, output, report, pointers, *additional);
+                let report = self.add_vanilla_hint(report, pointers);
+                log_report(self, output, &report, pointers, *additional);
             }
             if summary {
                 log_summary(output, &self.styles, &reports);
@@ -256,26 +291,80 @@ pub(crate) struct Cache {
 
     /// Files that have been linesplit, cached to avoid doing that work again
     linecache: RefCell<TigerHashMap<PathBuf, Vec<&'static str>>>,
+
+    /// Overridden vanilla files, indexed by line context to avoid searching them for every report.
+    /// The value is the line number, or `None` if the context occurs more than once in the file.
+    contextcache: RefCell<TigerHashMap<PathBuf, TigerHashMap<LineContext, Option<u32>>>>,
+}
+
+/// A line together with the nearest non-blank lines before and after it, all trimmed.
+/// The neighbors are empty at the start and end of the file.
+type LineContext = [&'static str; 3];
+
+/// Return the context of the line at `idx` (0-based), or `None` if there is no such line or it's blank.
+fn line_context(lines: &[&'static str], idx: usize) -> Option<LineContext> {
+    let line = lines.get(idx)?.trim();
+    if line.is_empty() {
+        return None;
+    }
+    let before = lines[..idx].iter().rev().map(|l| l.trim()).find(|l| !l.is_empty());
+    let after = lines[idx + 1..].iter().map(|l| l.trim()).find(|l| !l.is_empty());
+    Some([before.unwrap_or(""), line, after.unwrap_or("")])
 }
 
 impl Cache {
     /// Fetch the contents of a single line from a script file.
     pub(crate) fn get_line(&self, loc: Loc) -> Option<&'static str> {
-        let mut filecache = self.filecache.borrow_mut();
-        let mut linecache = self.linecache.borrow_mut();
-
         if loc.line == 0 {
             return None;
         }
-        let fullpath = loc.fullpath();
+        self.with_lines(loc.fullpath(), |lines| lines.get(loc.line as usize - 1).copied())?
+    }
+
+    /// Find the line number of the line at `loc` in `original`, which is the vanilla version of the
+    /// same file. The line may have shifted, but the lines around it must be the same too, and that
+    /// combination must occur only once in `original`. Otherwise generic lines would match anywhere.
+    fn find_line_in_original(&self, loc: Loc, original: &Path) -> Option<u32> {
+        if loc.line == 0 {
+            return None;
+        }
+        let context =
+            self.with_lines(loc.fullpath(), |lines| line_context(lines, loc.line as usize - 1))??;
+
+        let mut contextcache = self.contextcache.borrow_mut();
+        if let Some(index) = contextcache.get(original) {
+            return index.get(&context).copied()?;
+        }
+        let mut index: TigerHashMap<LineContext, Option<u32>> = TigerHashMap::default();
+        self.with_lines(original, |lines| {
+            for (linenr, idx) in (1..).zip(0..lines.len()) {
+                if let Some(context) = line_context(lines, idx) {
+                    index.entry(context).and_modify(|l| *l = None).or_insert(Some(linenr));
+                }
+            }
+        });
+        let line = index.get(&context).copied();
+        contextcache.insert(original.to_path_buf(), index);
+        line?
+    }
+
+    /// Call `f` with the lines of the file, reading the file only if it's not in the cache yet.
+    /// Return `None` if the file can't be read.
+    fn with_lines<F, T>(&self, fullpath: &Path, f: F) -> Option<T>
+    where
+        F: FnOnce(&[&'static str]) -> T,
+    {
+        let mut filecache = self.filecache.borrow_mut();
+        let mut linecache = self.linecache.borrow_mut();
+
         if let Some(lines) = linecache.get(fullpath) {
-            return lines.get(loc.line as usize - 1).copied();
+            return Some(f(lines));
         }
         if let Some(contents) = filecache.get(fullpath) {
             let lines: Vec<_> = contents.lines().collect();
-            let line = lines.get(loc.line as usize - 1).copied();
+            let result = f(&lines);
             linecache.insert(fullpath.to_path_buf(), lines);
-            return line;
+            return Some(result);
         }
         let bytes = read(fullpath).ok()?;
         // Try decoding it as UTF-8. If that succeeds without errors, use it, otherwise fall back
@@ -288,9 +377,9 @@ impl Cache {
         filecache.insert(fullpath.to_path_buf(), contents);
 
         let lines: Vec<_> = contents.lines().collect();
-        let line = lines.get(loc.line as usize - 1).copied();
+        let result = f(&lines);
         linecache.insert(fullpath.to_path_buf(), lines);
-        line
+        Some(result)
     }
 }
 
@@ -313,6 +402,11 @@ pub fn add_loaded_mod_root(label: String) {
 pub fn add_loaded_dlc_root(label: String) {
     let mut errors = Errors::get_mut();
     errors.loaded_dlcs_labels.push(label);
+}
+
+/// Record that the mod file at `fullpath` overrides the vanilla file at `original`.
+pub(crate) fn register_vanilla_original(fullpath: PathBuf, original: PathBuf) {
+    Errors::get_mut().vanilla_originals.insert(fullpath, original);
 }
 
 /// Store an error report to be emitted when [`emit_reports`] is called.

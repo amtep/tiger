@@ -4,7 +4,7 @@ use crate::block::Block;
 use crate::context::ScopeContext;
 use crate::everything::Everything;
 use crate::fileset::{FileEntry, FileHandler};
-#[cfg(feature = "hoi4")]
+#[cfg(any(feature = "ck3", feature = "hoi4"))]
 use crate::game::Game;
 use crate::helpers::{BANNED_NAMES, TigerHashMap, TigerHashSet, limited_item_prefix_should_insert};
 use crate::item::Item;
@@ -77,7 +77,54 @@ impl Triggers {
     pub fn validate(&self, data: &Everything) {
         for item in self.triggers.values() {
             item.validate(data);
+            #[cfg(feature = "ck3")]
+            if Game::is_ck3()
+                && !item.no_inference
+                && item.block.source.is_none()
+                && let Some(key) = self.unguarded_activity_state(&item.block)
+            {
+                let msg = "Even inside `NOT`, `has_activity_state` logs a script error for characters outside an activity";
+                let info = "Unless the caller guarantees participation, put `exists = involved_activity` \
+                            before the state check in a separate scripted trigger and call it with `= no`.";
+                warn(ErrorKey::Logic).weak().msg(msg).info(info).loc(key).push();
+            }
         }
+    }
+
+    // Activity events and iterators can guarantee participation implicitly. Only check
+    // simple negations in global scripted triggers, stopping at possible earlier guards.
+    #[cfg(feature = "ck3")]
+    fn unguarded_activity_state<'a>(&self, block: &'a Block) -> Option<&'a Token> {
+        fn possible_guard(field: &crate::block::Field) -> bool {
+            field.bv().get_block().is_some()
+                || field.key().is("is_participant_in_activity")
+                || (field.key().is("exists")
+                    && field.bv().get_value().is_some_and(|v| {
+                        v.is("involved_activity") || v.as_str().ends_with(".involved_activity")
+                    }))
+        }
+
+        for field in block.iter_fields() {
+            let field = if field.key().as_str().eq_ignore_ascii_case("not") {
+                let inner = field.bv().get_block()?;
+                let [item] = inner.iter_items().as_slice() else { return None };
+                let (key, _) = item.get_assignment()?;
+                if key.is("has_activity_state") {
+                    return Some(key);
+                }
+                item.get_field()?
+            } else {
+                field
+            };
+            if possible_guard(field)
+                || self
+                    .get(field.key().as_str())
+                    .is_some_and(|t| t.block.iter_fields().any(possible_guard))
+            {
+                return None;
+            }
+        }
+        None
     }
 }
 
@@ -280,4 +327,35 @@ const BUILTIN_OVERRIDE_TRIGGERS: &[&str] = &[
 fn builtin_scope_overrides(key: &Token) -> Option<Scopes> {
     (key.loc.kind.counts_as_vanilla() && BUILTIN_OVERRIDE_TRIGGERS.contains(&key.as_str()))
         .then_some(Scopes::all())
+}
+
+#[cfg(all(test, feature = "ck3"))]
+#[test]
+fn activity_state_negation() {
+    use crate::parse::pdxfile::parse_pdx_internal;
+
+    let mut triggers = Triggers::default();
+    let mut script = parse_pdx_internal(
+        "participating = { exists = involved_activity }
+         available = { is_alive = yes NOT = { has_activity_state = active } }
+         unrelated = { NOT = { has_variable = foo } NOT = { has_activity_state = active } }
+         late = { NOT = { has_activity_state = travel } exists = involved_activity }
+         direct = { exists = involved_activity NOT = { has_activity_state = active } }
+         helper = { participating = yes NOT = { has_activity_state = active } }
+         participant = { is_participant_in_activity = scope:activity NOT = { has_activity_state = travel } }
+         nested = { trigger_if = { limit = { exists = involved_activity } NOT = { has_activity_state = travel } } }
+         positive = { has_activity_state = passive }
+         guarded = { exists = involved_activity has_activity_state = active }",
+        "activity state checks",
+    );
+    for (key, block) in script.drain_definitions_warn() {
+        triggers.load_item(key, block);
+    }
+    let check = |name| triggers.unguarded_activity_state(&triggers.get(name).unwrap().block);
+    for name in ["available", "unrelated", "late"] {
+        assert_eq!(check(name).map(Token::as_str), Some("has_activity_state"), "{name}");
+    }
+    for name in ["direct", "helper", "participant", "nested", "positive", "guarded"] {
+        assert!(check(name).is_none(), "{name}");
+    }
 }

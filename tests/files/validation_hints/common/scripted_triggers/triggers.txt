@@ -1,0 +1,16 @@
+﻿fallback_trigger = {
+    NOR = { is_alive = yes is_ai = yes }
+}
+unguarded_trigger = {
+    NOT = { has_variable = foo }
+    NOT = { has_activity_state = active }
+}
+guarded_trigger = {
+    NOT = { has_variable = foo }
+    exists = involved_activity
+    NOT = { has_activity_state = active }
+}
+ignored_trigger = {
+    NOT = { has_variable = foo }
+    NOT = { has_activity_state = active }
+}

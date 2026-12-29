@@ -1,0 +1,13 @@
+﻿missing_visual = {
+    icon = test_icon
+    asset = { trigger = { always = no } reference = test_entity }
+}
+conditional_visual = {
+    icon = test_icon
+    asset = { trigger = { is_alive = yes } reference = test_entity }
+}
+covered_visual = {
+    icon = test_icon
+    asset = { trigger = { OR = { is_alive = yes is_ai = yes } } reference = test_entity }
+    asset = { trigger = { fallback_trigger = yes } reference = test_entity }
+}

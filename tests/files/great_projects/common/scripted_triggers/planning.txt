@@ -1,0 +1,10 @@
+﻿can_plan_test_project = {
+    can_plan_great_project_in_province = {
+        type_name = test_project
+        province = capital_province
+    }
+    can_plan_great_project_in_province = {
+        type_name = missing_project
+        province = capital_province
+    }
+}

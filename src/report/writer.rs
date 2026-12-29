@@ -45,7 +45,9 @@ pub fn log_report<O: Write + Send>(
 
     // Log the info line, if one exists.
     if let Some(info) = &report.info {
-        log_line_info(errors, output, indentation, info);
+        for line in info.split('\n') {
+            log_line_info(errors, output, indentation, line);
+        }
     }
 
     // Log the wiki link line, if one exists.
