@@ -1,0 +1,3 @@
+﻿k_testland = {
+	color = { 10 20 30 }
+}
