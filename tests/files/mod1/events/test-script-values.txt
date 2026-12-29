@@ -29,3 +29,19 @@ test-script-values.1001 = {
 	option = {
 	}
 }
+
+test-script-values.1002 = {
+	orphan = yes
+
+	trigger = {
+		# A script value set to yes or no is a boolean, also when another script value names it.
+		is_alive = test_yes
+		is_ai = test_no
+		is_adult = test_yes_by_name
+		# A number is not a boolean.
+		is_female = test_number
+	}
+
+	option = {
+	}
+}

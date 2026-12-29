@@ -1,0 +1,4 @@
+﻿test_yes = yes
+test_no = no
+test_yes_by_name = test_yes
+test_number = 5

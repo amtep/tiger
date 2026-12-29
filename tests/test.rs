@@ -170,6 +170,9 @@ fn test_mod1() {
     let events = "events/test-script-values.txt";
     let report = take_report_contains(&mut reports, events, "`else` with a `limit`");
     report.expect("scriptvalue else with a limit");
+    let report =
+        take_report(&mut reports, events, "`test_number` produces value but expected bool");
+    report.expect("number script value as a boolean");
 
     dbg!(&reports);
     assert!(reports.is_empty());

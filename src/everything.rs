@@ -1580,6 +1580,17 @@ impl Everything {
         false
     }
 
+    /// Return true iff a script value of the given name is defined and is a boolean.
+    #[allow(clippy::unused_self)]
+    #[allow(unused_variables)] // hoi4 does not use `name`
+    pub(crate) fn script_value_is_bool(&self, name: &str) -> bool {
+        if Game::is_jomini() {
+            #[cfg(feature = "jomini")]
+            return self.script_values.is_bool(name);
+        }
+        false
+    }
+
     pub(crate) fn event_check_scope(&self, id: &Token, sc: &mut ScopeContext) {
         if Game::is_hoi4() {
             #[cfg(feature = "hoi4")]
