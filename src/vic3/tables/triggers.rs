@@ -23,7 +23,7 @@ static TRIGGER_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Trigger)>> = La
     hash
 });
 
-/// LAST UPDATED VIC3 VERSION 1.12.2
+/// LAST UPDATED VIC3 VERSION 1.15.3
 /// See `triggers.log` from the game data dumps
 /// A key ends with '(' if it is the version that takes a parenthesized argument in script.
 const TRIGGER: &[(Scopes, &str, Trigger)] = &[
@@ -31,7 +31,16 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::None, "active_lens_option", UncheckedTodo), // no examples in vanilla
     // TODO: warn if this is in an any_ iterator and not at the end
     (Scopes::all_but_none(), "add_to_temporary_list", Special),
-    (Scopes::Country, "additional_war_exhaustion", CompareValue),
+    (
+        Scopes::Country,
+        "additional_war_exhaustion",
+        Removed("1.15", "replaced with `additional_war_support_change`"),
+    ),
+    (
+        Scopes::Country,
+        "additional_war_support_change",
+        Block(&[("target", Scope(Scopes::DiplomaticPlay)), ("value", CompareValue)]),
+    ),
     (Scopes::Character, "age", CompareValue),
     (Scopes::Country, "aggressive_diplomatic_plays_permitted", Boolean),
     (Scopes::Ship, "ai_ship_value", CompareValue),
@@ -47,8 +56,6 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
             ("value", CompareChoiceOrNumber(APPROVALS)),
         ]),
     ),
-    (Scopes::Country, "additional_war_exhaustion", CompareValue),
-    (Scopes::Country, "additional_war_exhaustion", CompareValue),
     (Scopes::None, "and", Control),
     (Scopes::None, "any_false", Control),
     (Scopes::PoliticalLobby, "appeasement", CompareValue),
@@ -65,10 +72,12 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "army_reserves", Removed("1.6", "")),
     (Scopes::None, "assert_if", Block(&[("limit", Control), ("?text", UncheckedValue)])),
     (Scopes::None, "assert_read", UncheckedValue),
+    (Scopes::Country, "attitude_towards_overlord", Item(Item::Attitude)),
     (Scopes::Country, "authority", CompareValue),
     (Scopes::Country, "authority_usage", CompareValue),
     (Scopes::State, "available_jobs", CompareValue),
     (Scopes::Country, "average_country_infrastructure", CompareValue),
+    (Scopes::Country, "average_devastation", CompareValue),
     (Scopes::Country, "average_incorporated_country_infrastructure", CompareValue),
     (
         Scopes::Country,
@@ -86,6 +95,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Battle, "battle_side_pm_usage", Removed("1.6", "")),
     (Scopes::Treaty.union(Scopes::TreatyOptions), "binds", Scope(Scopes::Country)),
     (Scopes::State, "blockade_level", CompareValue),
+    (
+        Scopes::War,
+        "blockaded_gdp_share",
+        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
     (Scopes::Building, "building_has_goods_shortage", Boolean),
     (Scopes::Country, "bureaucracy", CompareValue),
     (Scopes::Country, "bureaucracy_usage", CompareValue),
@@ -116,6 +130,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
             ("?second_state", Scope(Scopes::State)),
         ]),
     ),
+    (Scopes::Country, "can_close_straits", Boolean),
     (Scopes::State, "can_construct_building", Item(Item::BuildingType)),
     (
         Scopes::Country,
@@ -156,6 +171,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "can_own_autonomy_be_decreased", Boolean),
     (Scopes::Company, "can_potentially_produce_prestige_goods", Item(Item::PrestigeGoods)),
     (Scopes::Building, "can_queue_building_levels", CompareValue),
+    (Scopes::Country, "can_regime_change", Scope(Scopes::Country)),
     (Scopes::Country, "can_research", Item(Item::Technology)),
     (
         Scopes::Country,
@@ -167,12 +183,14 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
             ("?second_state", Scope(Scopes::State)),
         ]),
     ),
+    (Scopes::Country, "can_start_play_against_overlord", Boolean),
     (Scopes::None, "can_start_tutorial_lesson", Item(Item::TutorialLesson)),
     (
         Scopes::Country,
         "can_take_on_scaled_debt",
         Block(&[("who", Scope(Scopes::Country)), ("value", CompareValue)]),
     ),
+    (Scopes::Country, "can_toll_straits", Boolean),
     (Scopes::Country, "can_transfer_subject", Scope(Scopes::Country)),
     (Scopes::Country, "can_trigger_event", Item(Item::Event)),
     (Scopes::Building, "cash_reserves_available", CompareValue),
@@ -188,6 +206,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Removed("1.8", "replaced with character_acceptance"),
     ),
     (Scopes::Character, "character_supports_political_movement", Boolean),
+    (Scopes::Country, "charges_strait_toll", Boolean),
     (
         Scopes::Country
             .union(Scopes::Province)
@@ -214,6 +233,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         ]),
     ),
     (Scopes::CivilWar, "civil_war_progress", CompareValue),
+    (Scopes::State, "cold_effect", CompareValue),
     (Scopes::Character, "commander_is_available", Boolean),
     (Scopes::Character, "commander_pm_usage", Removed("1.6", "")),
     (Scopes::Character, "commander_rank", CompareValue),
@@ -225,12 +245,15 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Company, "company_owned_levels", CompareValue),
     (Scopes::Company, "company_productivity", CompareValue),
     (Scopes::Company, "company_prosperity", CompareValue),
+    (Scopes::AiRegionalObjective, "conclusion_date", CompareDate),
+    (Scopes::War, "connects_important_war_theaters", Scope(Scopes::Country)),
     (Scopes::Country, "construction_queue_duration", CompareValue),
     (Scopes::Country, "construction_queue_government_duration", CompareValue),
     (Scopes::Country, "construction_queue_num_queued_government_levels", CompareValue),
     (Scopes::Country, "construction_queue_num_queued_levels", CompareValue),
     (Scopes::Country, "construction_queue_num_queued_private_levels", CompareValue),
     (Scopes::Country, "construction_queue_private_duration", CompareValue),
+    (Scopes::None, "container_exists", UncheckedValue),
     (Scopes::StateRegion, "contains_capital_of", ScopeOrItem(Scopes::Country, Item::Country)),
     (Scopes::State, "controls_treaty_port_province", Boolean),
     (Scopes::Character, "could_support_political_movement", Scope(Scopes::PoliticalMovement)),
@@ -297,6 +320,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Removed("1.13", "replaced with `country_ship_type_fraction`"),
     ),
     (Scopes::Country, "country_or_subject_owns_entire_state_region", Item(Item::StateRegion)),
+    (
+        Scopes::Country,
+        "country_or_subject_owns_entire_state_region_uncontested",
+        ScopeOrItem(Scopes::StateRegion, Item::StateRegion),
+    ),
     (Scopes::Building, "country_ownership_fraction", CompareValue),
     (Scopes::Country, "country_pm_usage", Removed("1.6", "")),
     (Scopes::Country, "country_rank", CompareValue),
@@ -348,6 +376,17 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
     ),
     (Scopes::Culture, "culture_target_fervor", CompareValue),
+    (
+        Scopes::Character,
+        "current_career_length",
+        Block(&[
+            ("?role", Item(Item::CharacterRole)),
+            ("?days", CompareValue),
+            ("?weeks", CompareValue),
+            ("?months", CompareValue),
+            ("?years", CompareValue),
+        ]),
+    ),
     (Scopes::PowerBloc, "current_cohesion_number", CompareValue),
     (Scopes::PowerBloc, "current_cohesion_percentage", CompareValue),
     (Scopes::Country, "current_law_enactment_score", CompareValue),
@@ -358,6 +397,17 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::None, "day_value", CompareValue),
     (Scopes::None, "daynight_value", CompareValue),
     (Scopes::Ship, "days_obsolete", Removed("1.13.8", "")),
+    (Scopes::PoliticalMovement, "days_since_movement_defeated", CompareValue),
+    (
+        Scopes::Country,
+        "days_since_movement_type_defeated",
+        Block(&[
+            ("type", ScopeOrItem(Scopes::PoliticalMovementType, Item::PoliticalMovement)),
+            ("?culture", ScopeOrItem(Scopes::Culture, Item::Culture)),
+            ("?religion", ScopeOrItem(Scopes::Religion, Item::Religion)),
+            ("value", CompareValue),
+        ]),
+    ),
     (Scopes::None, "debug_log", UncheckedTodo),
     (Scopes::None, "debug_log_details", Boolean),
     (Scopes::Pop, "dependents", CompareValue),
@@ -388,12 +438,18 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "enactment_chance_without_enactment_modifier", CompareValue),
     (Scopes::Country, "enactment_phase", CompareValue),
     (Scopes::Country, "enactment_setback_count", CompareValue),
+    (Scopes::Country, "enemy_contested_wargoals", Removed("1.15", "")),
+    (Scopes::Country, "enemy_occupation", CompareValue),
+    (
+        Scopes::War,
+        "enemy_pressure",
+        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
     (
         Scopes::Country,
-        "enemy_contested_wargoals",
+        "enemy_side_occupation",
         Block(&[("target", Scope(Scopes::War)), ("value", CompareValue)]),
     ),
-    (Scopes::Country, "enemy_occupation", CompareValue),
     (Scopes::None, "error_check", Removed("1.7", "")),
     (Scopes::DiplomaticPlay, "escalation", CompareValue),
     (Scopes::None, "exists", Special),
@@ -434,6 +490,16 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Front, "front_side_pm_usage", Removed("1.6", "")),
     (Scopes::None, "game_date", CompareDate),
     (
+        Scopes::War,
+        "gdp_change_since_war_start",
+        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
+    (
+        Scopes::Country,
+        "gdp_owned_by",
+        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
+    (
         Scopes::Country,
         "gdp_ownership_ratio",
         Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
@@ -471,12 +537,30 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Law, "has_amendment", Scope(Scopes::AmendmentType)),
     (Scopes::Country, "has_any_law_commitment", Boolean),
     (Scopes::Country, "has_any_naval_only_hostilities", Boolean),
+    (
+        Scopes::Country.union(Scopes::State).union(Scopes::StateRegion),
+        "has_any_potential_strait_province",
+        Boolean,
+    ),
+    (
+        Scopes::Country,
+        "has_any_regional_objective",
+        Block(&[
+            ("region", Scope(Scopes::StrategicRegion)),
+            ("?type", ScopeOrItem(Scopes::AiRegionalObjectiveType, Item::AiRegionalObjective)),
+        ]),
+    ),
     (Scopes::Country, "has_any_strait_control", Scope(Scopes::Country)),
-    (Scopes::Country, "has_any_strait_province", Scope(Scopes::Country)),
+    (
+        Scopes::Country.union(Scopes::State).union(Scopes::StateRegion),
+        "has_any_strait_province",
+        Boolean,
+    ),
     (Scopes::Country, "has_any_subventions_on", Scope(Scopes::Goods)),
     (Scopes::Country, "has_any_secessionists_broken_out", Boolean),
     (Scopes::Country, "has_any_secessionists_growing", Boolean),
     (Scopes::Country, "has_any_secessionists_possible", Removed("1.8", "")),
+    (Scopes::Container, "has_any_tags", Boolean),
     (Scopes::Country, "has_any_tariffs_on", Scope(Scopes::Goods)),
     (Scopes::State, "has_assimilating_pops", Boolean),
     (
@@ -490,6 +574,16 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         "has_building",
         Item(Item::BuildingType),
     ),
+    (
+        Scopes::Country,
+        "has_building_levels_in_state_region",
+        Block(&[
+            ("region", ScopeOrItem(Scopes::StateRegion, Item::StateRegion)),
+            ("building", ScopeOrItem(Scopes::BuildingType, Item::BuildingType)),
+            ("levels", CompareValue),
+            ("?is_incorporated", Boolean),
+        ]),
+    ),
     (Scopes::PoliticalMovement, "has_character_ideology", Item(Item::Ideology)),
     (Scopes::Country, "has_civil_war_from_movement_type", Scope(Scopes::PoliticalMovementType)),
     (
@@ -498,6 +592,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Scope(Scopes::State.union(Scopes::StateRegion).union(Scopes::Country)),
     ),
     (Scopes::State, "has_claim_by", Scope(Scopes::Country)),
+    (Scopes::State, "has_coastal_access", Boolean),
     (
         Scopes::Character,
         "has_commander_order",
@@ -508,7 +603,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "has_consumption_tax", Scope(Scopes::Goods)),
     (Scopes::State, "has_converting_pops", Boolean),
     (Scopes::Country, "has_convoys_being_sunk", Boolean),
-    (Scopes::PoliticalMovement, "has_core_ideology", Boolean),
+    (Scopes::PoliticalMovement, "has_core_ideology", Scope(Scopes::Ideology)),
     (Scopes::None, "has_cosmetic_dlc", UncheckedTodo),
     (Scopes::None, "has_cosmetic_dlc_feature", UncheckedTodo),
     (Scopes::State, "has_cultural_community", Scope(Scopes::Culture)),
@@ -614,6 +709,16 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Removed("1.9", "replaced with world market system"),
     ),
     (Scopes::Character, "has_military_formation", Boolean),
+    (
+        Scopes::Country,
+        "has_military_reach",
+        Block(&[
+            ("target", Scope(Scopes::State.union(Scopes::Country))),
+            ("min_reach", CompareValue),
+            ("?min_shippable_strength", CompareValue),
+        ]),
+    ),
+    (Scopes::Country, "has_military_strait_access_through", Scope(Scopes::Country)),
     (Scopes::MilitaryFormation, "has_mobilization_option", Scope(Scopes::MobilizationOption)),
     (Scopes::State, "has_mobilizing_unit", Boolean),
     (
@@ -629,7 +734,17 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         "has_modifier",
         Item(Item::Modifier),
     ),
+    (Scopes::Container, "has_name", Boolean),
+    (
+        Scopes::MilitaryFormation,
+        "has_naval_mission_in_region",
+        Block(&[
+            ("type", Item(Item::NavalMissionType)),
+            ("region", Scope(Scopes::StrategicRegion)),
+        ]),
+    ),
     (Scopes::MilitaryFormation, "has_naval_mission_with_invalid_area", Boolean),
+    (Scopes::MilitaryFormation, "has_naval_mission_without_area", Boolean),
     (Scopes::InterestGroup, "has_negotiated", Boolean),
     (
         Scopes::Country,
@@ -639,10 +754,17 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "has_objective", Item(Item::Objective)),
     (Scopes::Pop, "has_ongoing_assimilation", Boolean),
     (Scopes::Pop, "has_ongoing_conversion", Boolean),
+    (
+        Scopes::Country,
+        "has_or_is_contesting_state_in_state_region",
+        ScopeOrItem(Scopes::StateRegion, Item::StateRegion),
+    ),
     (Scopes::Country, "has_overlapping_interests", Scope(Scopes::Country)),
+    (Scopes::Container, "has_parent", Boolean),
     (Scopes::AmendmentType, "has_parent_law", Boolean),
     (Scopes::InterestGroup, "has_party", Boolean),
     (Scopes::Party, "has_party_member", Scope(Scopes::InterestGroup)),
+    (Scopes::Treaty, "has_planned_withdrawal", Boolean),
     (Scopes::DiplomaticPlay, "has_play_goal", Item(Item::WarGoalType)),
     (Scopes::Country, "has_political_movement", Removed("1.8", "")),
     (Scopes::Pop, "has_pop_culture", Item(Item::Culture)),
@@ -667,12 +789,22 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::PowerBloc, "has_principle", Scope(Scopes::PowerBlocPrinciple)),
     (Scopes::PowerBloc, "has_principle_group", Scope(Scopes::PowerBlocPrincipleGroup)),
     (Scopes::None, "has_reached_end_date", Boolean),
+    (Scopes::State, "has_recently_removed_cossack_host", Boolean),
     (
         Scopes::Country,
         "has_region_stance",
         Block(&[
             ("region", Scope(Scopes::StrategicRegion)),
             ("stance", Item(Item::AiStrategicRegionStanceType)),
+        ]),
+    ),
+    (Scopes::Country, "has_regional_exile_pool_access", Item(Item::RegionalExilePool)),
+    (
+        Scopes::Country,
+        "has_regional_objective",
+        Block(&[
+            ("region", Scope(Scopes::StrategicRegion)),
+            ("?type", ScopeOrItem(Scopes::AiRegionalObjectiveType, Item::AiRegionalObjective)),
         ]),
     ),
     (Scopes::Character, "has_religion", ScopeOrItem(Scopes::Religion, Item::Religion)),
@@ -692,9 +824,18 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::MilitaryFormation, "has_ship_outside_max_port_distance", Boolean),
     (Scopes::Pop, "has_social_class", Item(Item::SocialClass)),
     (Scopes::Country, "has_social_hierarchy", Item(Item::SocialHierarchy)),
+    (Scopes::War, "has_stalled_state_wargoal_against", Scope(Scopes::Country)),
+    (Scopes::War, "has_stalled_wargoal_against", Scope(Scopes::Country)),
+    (Scopes::War, "has_stalled_wargoal_held_by", Scope(Scopes::Country)),
     (Scopes::Country, "has_state_in_state_region", Item(Item::StateRegion)),
+    (
+        Scopes::Country,
+        "has_state_in_state_region_uncontested",
+        ScopeOrItem(Scopes::StateRegion, Item::StateRegion),
+    ),
     (Scopes::Pop, "has_state_religion", Boolean),
     (Scopes::State, "has_state_trait", Item(Item::StateTrait)),
+    (Scopes::Country, "has_strait_toll_exemption_from", Scope(Scopes::Country)),
     (Scopes::Country, "has_strategic_adjacency", Scope(Scopes::State.union(Scopes::Country))),
     (Scopes::Country, "has_strategic_land_adjacency", Scope(Scopes::State.union(Scopes::Country))),
     (
@@ -706,6 +847,9 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "has_subject_relation_with", Scope(Scopes::Country)),
     (Scopes::Country, "has_sufficient_construction_capacity_for_investment", Boolean),
     // no examples in vanilla
+    (Scopes::Country, "has_sufficient_sailors", Boolean),
+    (Scopes::Container, "has_tag", UncheckedValue),
+    (Scopes::Container, "has_tags", UncheckedValue),
     (
         Scopes::Country,
         "has_technology_progress",
@@ -733,18 +877,20 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     ),
     (Scopes::None, "has_unification_candidate", UncheckedTodo), // No examples in vanilla
     (Scopes::NewCombatUnit, "has_unit_type", Scope(Scopes::CombatUnitType)),
+    (Scopes::Country, "has_unreachable_ship_construction_fleet", Boolean),
     (Scopes::None, "has_variable", Identifier("variable name")),
     (Scopes::None, "has_variable_list", Identifier("list name")),
     (Scopes::None, "has_variable_map", UncheckedTodo),
-    (
-        Scopes::War,
-        "has_war_exhaustion",
-        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
-    ),
+    (Scopes::War, "has_war_exhaustion", Removed("1.15", "replaced with `has_war_support_change`")),
     (Scopes::War, "has_war_goal", Item(Item::WarGoalType)),
     (
         Scopes::War,
         "has_war_support",
+        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
+    (
+        Scopes::War,
+        "has_war_support_change",
         Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
     ),
     (Scopes::Country, "has_war_with", Scope(Scopes::Country)),
@@ -770,6 +916,9 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::StateGoods, "import_tariff_level", CompareChoice(TARIFF_LEVELS)),
     (Scopes::Country, "in_default", Boolean),
     (Scopes::Country, "in_election_campaign", Boolean),
+    (Scopes::State, "in_north_hemisphere", Boolean),
+    (Scopes::State, "in_south_hemisphere", Boolean),
+    (Scopes::State, "in_tropics", Boolean),
     (Scopes::DiplomaticPact, "income_transfer", CompareValue),
     (Scopes::State, "incorporation_progress", CompareValue),
     (Scopes::Country, "influence", CompareValue),
@@ -790,7 +939,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "investment_pool", CompareValue),
     (Scopes::Country, "investment_pool_gross_income", CompareValue),
     (Scopes::Country, "investment_pool_net_income", CompareValue),
-    (Scopes::None, "is_active", Removed("1.9", "")),
+    (Scopes::AiRegionalObjective, "is_active", Boolean),
     (
         Scopes::Country,
         "is_adjacent",
@@ -802,8 +951,10 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Character, "is_adult", Boolean),
     (Scopes::Character, "is_advancing_on_front", Scope(Scopes::Front)),
     (Scopes::Country, "is_ai", Boolean),
+    (Scopes::Ship, "is_ai_ship_category", Item(Item::AiShipCategory)),
     (Scopes::MilitaryFormation, "is_army", Boolean),
     (Scopes::Country, "is_at_war", Boolean),
+    (Scopes::War, "is_at_war_with_rival", Scope(Scopes::Country)),
     (Scopes::Character.union(Scopes::Ship), "is_attacker_in_battle", Boolean),
     (Scopes::CharacterRole, "is_auto_assigned", Boolean),
     (Scopes::Country, "is_banning_goods", ScopeOrItem(Scopes::Goods, Item::Goods)),
@@ -822,17 +973,24 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Character, "is_busy", Boolean),
     (Scopes::State, "is_capital", Boolean),
     (Scopes::Character, "is_character_alive", Boolean),
+    (
+        Scopes::Country.union(Scopes::Character),
+        "is_character_interaction_available",
+        Item(Item::CharacterInteraction),
+    ),
     (Scopes::CharacterRole, "is_character_role", Item(Item::CharacterRole)),
     (Scopes::CharacterRole, "is_character_role_type", Item(Item::CharacterArchetype)),
     (Scopes::CivilWar, "is_civil_war_type", Choice(&["revolution", "secession"])),
-    (Scopes::State, "is_coastal", Boolean),
+    (Scopes::Country.union(Scopes::State), "is_coastal", Boolean),
     (Scopes::Company, "is_company_type", ScopeOrItem(Scopes::CompanyType, Item::CompanyType)),
+    (Scopes::AiRegionalObjective, "is_completed", Boolean),
     (Scopes::Country, "is_considered_adjacent_due_to_wargoals", Scope(Scopes::Country)),
     (Scopes::Country, "is_construction_paused", Boolean),
     (Scopes::MarketGoods, "is_consumed_by_government_buildings", Boolean),
     (Scopes::MarketGoods, "is_consumed_by_military_buildings", Boolean),
     (Scopes::Country, "is_country_alive", Boolean),
     (Scopes::Country, "is_country_type", Item(Item::CountryType)),
+    (Scopes::PoliticalMovement, "is_culture_seceding_elsewhere", Boolean),
     (Scopes::Ship, "is_damaged", Boolean),
     (Scopes::Character.union(Scopes::Ship), "is_defender_in_battle", Boolean),
     (
@@ -853,6 +1011,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::DiplomaticPlay, "is_diplomatic_play_type", Item(Item::DiplomaticPlay)),
     (Scopes::Country, "is_diplomatic_play_undecided_participant", Boolean),
     (Scopes::Country, "is_direct_subject_of", Scope(Scopes::Country)),
+    (Scopes::TreatyArticle.union(Scopes::TreatyArticleOptions), "is_directed", Boolean),
     (Scopes::MilitaryFormation, "is_doing_piracy_in_region", Scope(Scopes::StrategicRegion)),
     (Scopes::Pop, "is_employed", Boolean),
     (Scopes::Country, "is_enacting_law", Scope(Scopes::LawType)),
@@ -866,7 +1025,9 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Treaty.union(Scopes::TreatyOptions), "is_exchanging_obligations", Boolean),
     (Scopes::Country, "is_expanding_institution", Boolean),
     (Scopes::MarketGoods, "is_exported_to", Scope(Scopes::Market)),
+    (Scopes::AiRegionalObjective, "is_failed", Boolean),
     (Scopes::Character, "is_female", Boolean),
+    (Scopes::War, "is_fighting_overlord_in_war", Scope(Scopes::Country)),
     (Scopes::Ship, "is_flagship", Boolean),
     (Scopes::MilitaryFormation, "is_fleet", Boolean),
     (Scopes::DiplomaticPact, "is_forced_pact", Boolean),
@@ -876,7 +1037,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::None, "is_game_paused", Boolean),
     (Scopes::None, "is_gamestate_tutorial_active", Boolean),
     (
-        Scopes::TreatyOptions.union(Scopes::TreatyArticleOptions),
+        Scopes::TreatyArticle.union(Scopes::TreatyOptions).union(Scopes::TreatyArticleOptions),
         "is_giftable_to",
         Scope(Scopes::Country),
     ),
@@ -910,6 +1071,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Pop, "is_in_mild_starvation", Boolean),
     (Scopes::Ship, "is_in_port", Boolean),
     (Scopes::Country, "is_in_power_bloc", Boolean),
+    (Scopes::Character, "is_in_regional_exile_pool", Special),
     (Scopes::State, "is_in_revolt", Boolean),
     (Scopes::State, "is_in_same_market_area", Scope(Scopes::State)),
     (Scopes::Country, "is_in_same_power_bloc", Scope(Scopes::Country)),
@@ -918,6 +1080,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Character, "is_in_void", Boolean),
     (Scopes::Country, "is_in_war_together", Scope(Scopes::Country)),
     (Scopes::State, "is_incorporated", Boolean),
+    (Scopes::Country, "is_independent_and_not_being_subjugated", Boolean),
     (Scopes::Country, "is_indirect_subject_of", Scope(Scopes::Country)),
     (
         Scopes::Country.union(Scopes::InterestGroup).union(Scopes::PoliticalMovement),
@@ -926,6 +1089,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     ),
     (Scopes::InterestMarker, "is_interest_active", Removed("1.13", "")),
     (Scopes::Character, "is_interest_group_leader", Boolean),
+    (Scopes::Character, "is_interest_group_pool_full", Item(Item::CharacterRole)),
     (
         Scopes::Character.union(Scopes::InterestGroup),
         "is_interest_group_type",
@@ -939,6 +1103,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::None, "is_key_in_global_variable_map", UncheckedTodo),
     (Scopes::None, "is_key_in_local_variable_map", UncheckedTodo),
     (Scopes::None, "is_key_in_variable_map", UncheckedTodo),
+    (Scopes::Country, "is_land_adjacent_to_state", Scope(Scopes::State)),
     (Scopes::Theater, "is_land_theater", Boolean),
     (Scopes::State, "is_largest_state_in_region", Boolean),
     (Scopes::None, "is_lens_open", Block(&[("lens", UncheckedTodo), ("?tab_name", UncheckedTodo)])),
@@ -974,6 +1139,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Item(Item::GeographicRegion),
     ),
     (Scopes::None, "is_objective_completed", Boolean),
+    (Scopes::War, "is_on_defending_side", Scope(Scopes::Country)),
     (Scopes::Character.union(Scopes::MilitaryFormation), "is_on_front", Boolean),
     (Scopes::Country, "is_owed_obligation_by", Scope(Scopes::Country)),
     (
@@ -1008,6 +1174,22 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::JournalEntry, "is_progressing", Boolean),
     (Scopes::Province, "is_province_land", Boolean),
     (Scopes::Law, "is_reasonable_law_for_petition", Boolean),
+    (
+        Scopes::Country,
+        "is_regional_objective_target_country",
+        Block(&[
+            ("type", ScopeOrItem(Scopes::AiRegionalObjectiveType, Item::AiRegionalObjective)),
+            ("target", Scope(Scopes::Country)),
+        ]),
+    ),
+    (
+        Scopes::Country,
+        "is_regional_objective_target_state",
+        Block(&[
+            ("type", ScopeOrItem(Scopes::AiRegionalObjectiveType, Item::AiRegionalObjective)),
+            ("target", Scope(Scopes::State)),
+        ]),
+    ),
     (Scopes::Treaty.union(Scopes::TreatyOptions), "is_renegotiation", Boolean),
     (Scopes::Character, "is_repairing", Removed("1.6", "")),
     (Scopes::Country, "is_researching_technology", Special), // also accepts "any"
@@ -1048,6 +1230,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::InterestGroup, "is_strongest_ig_in_government", Boolean),
     (Scopes::Country, "is_subject", Boolean),
     (Scopes::Country, "is_subject_of", Scope(Scopes::Country)),
+    (Scopes::Country, "is_subject_of_and_not_being_freed", Scope(Scopes::Country)),
     (Scopes::Country, "is_subject_type", Item(Item::SubjectType)),
     (Scopes::Building, "is_subsidized", Boolean),
     (Scopes::Building, "is_subsistence_building", Boolean),
@@ -1096,6 +1279,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::State, "is_world_market_hub", Boolean),
     (Scopes::Country, "isolated_states", CompareValue),
     (Scopes::JournalEntry, "journal_entry_age", CompareValue),
+    (
+        Scopes::War,
+        "land_lost_since_war_start",
+        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
     (Scopes::Law, "law_approved_by", Scope(Scopes::InterestGroup)),
     (
         Scopes::Character.union(Scopes::InterestGroup).union(Scopes::PoliticalMovement),
@@ -1143,6 +1331,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     ),
     (Scopes::None, "local_variable_list_size", Special),
     (Scopes::None, "local_variable_map_size", UncheckedTodo),
+    (Scopes::Country, "lowest_war_support_in_overlord_war", CompareValue),
     (
         Scopes::Country.union(Scopes::State),
         "loyalist_fraction",
@@ -1330,6 +1519,22 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::None, "night_value", CompareValue),
     (Scopes::None, "nor", Control),
     (Scopes::None, "not", Control),
+    (
+        Scopes::Building,
+        "num_building_assets_of_group",
+        Block(&[
+            ("type", ScopeOrItem(Scopes::BuildingGroup, Item::BuildingGroup)),
+            ("value", CompareValue),
+        ]),
+    ),
+    (
+        Scopes::Building,
+        "num_building_assets_of_type",
+        Block(&[
+            ("type", ScopeOrItem(Scopes::BuildingType, Item::BuildingType)),
+            ("value", CompareValue),
+        ]),
+    ),
     (Scopes::War, "num_casualties", CompareValue),
     (Scopes::Country, "num_companies", CompareValue),
     (
@@ -1387,6 +1592,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::PowerBloc, "num_power_bloc_members", CompareValue),
     (Scopes::PowerBloc, "num_power_bloc_states", CompareValue),
     (Scopes::Theater, "num_provinces_in_theater", CompareValue),
+    (Scopes::War, "num_significant_battles", CompareValue),
     (Scopes::Country, "num_subjects", CompareValue),
     (Scopes::Country, "num_taxed_goods", CompareValue),
     (Scopes::War, "num_wounded", CompareValue),
@@ -1401,7 +1607,17 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Country, "owes_obligation_to", Scope(Scopes::Country)),
     (
         Scopes::Country,
+        "owns_entire_or_is_contesting_state_region",
+        ScopeOrItem(Scopes::StateRegion, Item::StateRegion),
+    ),
+    (
+        Scopes::Country,
         "owns_entire_state_region",
+        ScopeOrItem(Scopes::StateRegion, Item::StateRegion),
+    ),
+    (
+        Scopes::Country,
+        "owns_entire_state_region_uncontested",
         ScopeOrItem(Scopes::StateRegion, Item::StateRegion),
     ),
     (Scopes::Country, "owns_treaty_port_in", ScopeOrItem(Scopes::StateRegion, Item::StateRegion)),
@@ -1446,7 +1662,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (
         Scopes::Country,
         "pop_type_percent_country",
-        Block(&[("pop_type", Item(Item::PopType)), ("percent", CompareValue)]),
+        Block(&[("target", Scope(Scopes::PopType)), ("value", CompareValue)]),
     ),
     (
         Scopes::State,
@@ -1597,7 +1813,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     ),
     (Scopes::Country, "prestige", CompareValue),
     (Scopes::Country, "primary_cultures_percent_country", CompareValue),
-    (Scopes::State, "primary_cultures_percent_state", CompareValue),
+    (
+        Scopes::State,
+        "primary_cultures_percent_state",
+        Block(&[("target_country", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
     (Scopes::Character, "primary_role", Item(Item::CharacterRole)),
     (Scopes::Building, "private_ownership_fraction", CompareValue),
     (Scopes::Country, "produced_authority", CompareValue),
@@ -1707,6 +1927,11 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         "size_weighted_lost_battles_fraction",
         Block(&[("target", Scope(Scopes::War)), ("value", CompareValue)]),
     ),
+    (
+        Scopes::Country,
+        "size_weighted_won_battles_fraction",
+        Block(&[("target", Scope(Scopes::War)), ("value", CompareValue)]),
+    ),
     (Scopes::Country, "sol_ranking", CompareValue),
     (Scopes::CharacterRole, "spawns_characters_to_pool", Boolean),
     (Scopes::Ship, "speed", CompareValue),
@@ -1723,6 +1948,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     ),
     (Scopes::Country, "stall_chance_without_enactment_modifier", CompareValue),
     (Scopes::Pop, "standard_of_living", CompareValue),
+    (Scopes::AiRegionalObjective, "start_date", CompareDate),
     (Scopes::BattleSide, "starting_manpower", CompareValue),
     (
         Scopes::State,
@@ -1813,6 +2039,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::DiplomaticPlay, "target_is", Scope(Scopes::Country)),
     (Scopes::State, "tax_capacity", CompareValue),
     (Scopes::State, "tax_capacity_usage", CompareValue),
+    (Scopes::Country, "tax_income", CompareValue),
     (Scopes::Country, "tax_level", CompareChoice(LEVELS)),
     (Scopes::Country, "tax_level_value", CompareValue),
     (Scopes::Country, "tax_waste", CompareValue),
@@ -1830,6 +2057,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Pop, "total_size", CompareValue),
     (Scopes::State, "total_urbanization", CompareValue),
     (Scopes::PowerBloc, "total_used_principle_levels", CompareValue),
+    (Scopes::State, "trade_capacity_delta", CompareValue),
     (
         Scopes::None,
         "trade_route_needs_convoys_to_grow",
@@ -1851,12 +2079,20 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Block(&[("name", Identifier("list name")), ("value", CompareValue)]),
     ),
     (Scopes::None, "variable_map_size", UncheckedTodo),
+    (Scopes::War, "war_duration_months", CompareValue),
     (
         Scopes::War,
         "war_exhaustion_from_acceptance_of_dead",
-        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+        Removed("1.15", "replaced with `war_support_from_acceptance_of_dead`"),
     ),
+    (Scopes::War, "war_goal_time_ramp", CompareValue),
     (Scopes::War, "war_has_active_peace_deal", Boolean),
+    (Scopes::War, "war_is_in_stalemate", Boolean),
+    (
+        Scopes::Country,
+        "war_may_restore_country",
+        ScopeOrItem(Scopes::CountryDefinition, Item::Country),
+    ),
     (
         Scopes::Country,
         "war_participant_has_war_goal_of_type_against",
@@ -1866,6 +2102,16 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         Scopes::Country,
         "war_side_has_war_goal_of_type_against",
         Block(&[("type", Item(Item::WarGoalType)), ("target", Scope(Scopes::Country))]),
+    ),
+    (
+        Scopes::War,
+        "war_support_from_acceptance_of_dead",
+        Block(&[("target", Scope(Scopes::Country)), ("value", CompareValue)]),
+    ),
+    (
+        Scopes::Country,
+        "war_support_from_war_goals",
+        Block(&[("target", Scope(Scopes::War)), ("value", CompareValue)]),
     ),
     (Scopes::Treaty, "was_coerced_with_naval_threat", Boolean),
     (Scopes::Character, "was_exiled", Boolean),
@@ -1891,6 +2137,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         ),
     ),
     (Scopes::Building, "weekly_profit", CompareValue),
+    (Scopes::Country, "weeks_until_bankruptcy", CompareValue),
     (Scopes::None, "weighted_calc_true_if", Special),
     (Scopes::Pop, "workforce", CompareValue),
     (Scopes::State, "world_market_access", CompareValue),
@@ -1943,7 +2190,7 @@ const TRIGGER_COMPLEX: &[(Scopes, &str, ArgumentValue, Scopes)] = {
     &[
         (
             Scopes::Country,
-            "additional_war_exhaustion",
+            "additional_war_support_change",
             Scope(Scopes::DiplomaticPlay),
             Scopes::Value,
         ),
@@ -2018,7 +2265,26 @@ const TRIGGER_COMPLEX: &[(Scopes, &str, ArgumentValue, Scopes)] = {
             Scope(Scopes::LawType),
             Scopes::Value,
         ),
-        (Scopes::Country, "enemy_contested_wargoals", Scope(Scopes::War), Scopes::Value),
+        (Scopes::War, "blockaded_gdp_share", Scope(Scopes::Country), Scopes::Value),
+        (Scopes::War, "enemy_pressure", Scope(Scopes::Country), Scopes::Value),
+        (Scopes::Country, "enemy_side_occupation", Scope(Scopes::War), Scopes::Value),
+        (Scopes::War, "gdp_change_since_war_start", Scope(Scopes::Country), Scopes::Value),
+        (Scopes::Country, "gdp_owned_by", Scope(Scopes::Country), Scopes::Value),
+        (Scopes::War, "land_lost_since_war_start", Scope(Scopes::Country), Scopes::Value),
+        (
+            Scopes::Building,
+            "num_building_assets_of_group",
+            ScopeOrItem(Scopes::BuildingGroup, Item::BuildingGroup),
+            Scopes::Value,
+        ),
+        (
+            Scopes::Building,
+            "num_building_assets_of_type",
+            ScopeOrItem(Scopes::BuildingType, Item::BuildingType),
+            Scopes::Value,
+        ),
+        (Scopes::Country, "size_weighted_won_battles_fraction", Scope(Scopes::War), Scopes::Value),
+        (Scopes::Country, "war_support_from_war_goals", Scope(Scopes::War), Scopes::Value),
         (
             Scopes::MilitaryFormation,
             "formation_army_unit_type_fraction",
@@ -2052,7 +2318,7 @@ const TRIGGER_COMPLEX: &[(Scopes, &str, ArgumentValue, Scopes)] = {
             Scopes::Value,
         ),
         (Scopes::Country, "has_technology_progress", Item(Item::Technology), Scopes::Value),
-        (Scopes::War, "has_war_exhaustion", Item(Item::Country), Scopes::Value),
+        (Scopes::War, "has_war_support_change", Item(Item::Country), Scopes::Value),
         (Scopes::War, "has_war_support", Item(Item::Country), Scopes::Value),
         (
             Scopes::Country,
@@ -2102,7 +2368,7 @@ const TRIGGER_COMPLEX: &[(Scopes, &str, ArgumentValue, Scopes)] = {
             ScopeOrItem(Scopes::BuildingType, Item::BuildingType),
             Scopes::Value,
         ),
-        (Scopes::Country, "pop_type_percent_country", Item(Item::PopType), Scopes::Value),
+        (Scopes::Country, "pop_type_percent_country", Scope(Scopes::PopType), Scopes::Value),
         (Scopes::State, "pop_type_percent_state", Scope(Scopes::PopType), Scopes::Value),
         (Scopes::State, "population_by_culture", Scope(Scopes::Culture), Scopes::Value),
         (
@@ -2262,12 +2528,7 @@ const TRIGGER_COMPLEX: &[(Scopes, &str, ArgumentValue, Scopes)] = {
         ),
         (Scopes::State, "state_cultural_acceptance", Scope(Scopes::Culture), Scopes::Value),
         (Scopes::State, "state_religious_acceptance", Scope(Scopes::Religion), Scopes::Value),
-        (
-            Scopes::War,
-            "war_exhaustion_from_acceptance_of_dead",
-            Scope(Scopes::Country),
-            Scopes::Value,
-        ),
+        (Scopes::War, "war_support_from_acceptance_of_dead", Scope(Scopes::Country), Scopes::Value),
         (Scopes::State, "years_to_incorporate", Scope(Scopes::Country), Scopes::Value),
     ]
 };

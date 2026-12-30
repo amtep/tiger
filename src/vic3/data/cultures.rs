@@ -59,6 +59,10 @@ impl DbKind for Culture {
         vd.multi_field_list_items("common_last_names", Item::Localization);
         vd.multi_field_list_items("noble_last_names", Item::Localization);
         vd.multi_field_list_items("regal_last_names", Item::Localization);
+        vd.multi_field_list_items("female_common_last_names", Item::Localization);
+        vd.multi_field_list_items("female_noble_last_names", Item::Localization);
+        vd.multi_field_list_items("female_regal_last_names", Item::Localization);
+        vd.field_item("seal_and_signature_texture", Item::File);
 
         vd.multi_field_list_items("obsessions", Item::Goods);
         vd.multi_field_list_items("taboos", Item::Goods);
@@ -72,10 +76,10 @@ impl DbKind for Culture {
                 }
             });
         });
+        vd.field_choice("name_format", &["last_first", "first_last"]);
 
         // undocumented fields
 
-        vd.field_value("name_format"); // valid values not known
         vd.field_numeric("assimilation_rate");
     }
 }

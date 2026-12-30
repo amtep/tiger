@@ -43,6 +43,8 @@ impl DbKind for SubjectType {
         vd.field_bool("can_target_with_transfer_wargoal");
         vd.field_bool("can_be_used_in_sway_offers");
         vd.field_bool("can_offer_to_become_in_sway_offers");
+        vd.field_bool("forced_into_overlord_revolution");
+        vd.field_item("re_establish_war_goal", Item::WarGoalType);
 
         vd.field_numeric("convoy_contribution");
         vd.field_item("diplomatic_action", Item::DiplomaticAction);

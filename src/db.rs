@@ -41,6 +41,34 @@ pub struct Db {
     anonymous: Vec<DbEntry>,
     /// Lowercased registry of database items and flags, for case insensitive lookups
     items_lc: Vec<TigerHashMap<Lowercase<'static>, &'static str>>,
+    /// Items that were defined with a prefix such as `INJECT:`. They are not applied in file
+    /// order, but in a fixed order by prefix after all files have been loaded.
+    #[cfg(any(feature = "vic3", feature = "eu5"))]
+    prefixed: Vec<PrefixedEntry>,
+}
+
+/// The prefixes that can be applied to database items, in the order in which the game processes
+/// them. Items without a prefix are processed before all of these.
+#[cfg(any(feature = "vic3", feature = "eu5"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Prefix {
+    InjectOrCreate,
+    ReplaceOrCreate,
+    TryInject,
+    TryReplace,
+    Inject,
+    Replace,
+}
+
+#[cfg(any(feature = "vic3", feature = "eu5"))]
+#[derive(Debug)]
+struct PrefixedEntry {
+    prefix: Prefix,
+    item: Item,
+    /// The item key with the prefix removed
+    name: Token,
+    block: Block,
+    kind: Box<dyn DbKind>,
 }
 
 impl Default for Db {
@@ -50,6 +78,8 @@ impl Default for Db {
             flags: (0..Item::COUNT).map(|_| (TigerHashSet::default(), None)).collect(),
             anonymous: Vec::new(),
             items_lc: (0..Item::COUNT).map(|_| TigerHashMap::default()).collect(),
+            #[cfg(any(feature = "vic3", feature = "eu5"))]
+            prefixed: Vec::new(),
         }
     }
 }
@@ -86,48 +116,22 @@ impl Db {
                     err(ErrorKey::Prefixes).msg(msg).loc(key).push();
                     return;
                 }
-                match prefix.as_str() {
-                    "INJECT" => {
-                        if let Some(other) = self.database[item as usize].get_mut(name.as_str()) {
-                            other.inject(block, kind);
-                        } else {
-                            let msg = "injecting into a non-existing item";
-                            err(ErrorKey::Prefixes).msg(msg).loc(name).push();
-                        }
-                    }
-                    "REPLACE" => {
-                        if self.database[item as usize].contains_key(name.as_str()) {
-                            self.add_inner2(item, name, block, kind);
-                        } else {
-                            let msg = "replacing a non-existing item";
-                            err(ErrorKey::Prefixes).msg(msg).loc(name).push();
-                        }
-                    }
-                    "TRY_INJECT" => {
-                        if let Some(other) = self.database[item as usize].get_mut(name.as_str()) {
-                            other.inject(block, kind);
-                        }
-                    }
-                    "TRY_REPLACE" => {
-                        if self.database[item as usize].contains_key(name.as_str()) {
-                            self.add_inner2(item, name, block, kind);
-                        }
-                    }
-                    "REPLACE_OR_CREATE" => {
-                        self.add_inner2(item, name, block, kind);
-                    }
-                    "INJECT_OR_CREATE" => {
-                        if let Some(other) = self.database[item as usize].get_mut(name.as_str()) {
-                            other.inject(block, kind);
-                        } else {
-                            self.add_inner2(item, name, block, kind);
-                        }
-                    }
+                // The prefixes are not applied in file order. They are queued here and applied
+                // in `resolve_prefixes` once all the files have been loaded.
+                let prefix = match prefix.as_str() {
+                    "INJECT_OR_CREATE" => Prefix::InjectOrCreate,
+                    "REPLACE_OR_CREATE" => Prefix::ReplaceOrCreate,
+                    "TRY_INJECT" => Prefix::TryInject,
+                    "TRY_REPLACE" => Prefix::TryReplace,
+                    "INJECT" => Prefix::Inject,
+                    "REPLACE" => Prefix::Replace,
                     _ => {
                         let msg = format!("unknown prefix `{prefix}`");
                         err(ErrorKey::Prefixes).msg(msg).loc(prefix).push();
+                        return;
                     }
-                }
+                };
+                self.prefixed.push(PrefixedEntry { prefix, item, name, block, kind });
             } else {
                 #[allow(clippy::collapsible_else_if)]
                 if item.injectable() {
@@ -185,7 +189,50 @@ impl Db {
         self.anonymous.push(DbEntry { key: ident, block, kind });
     }
 
+    /// Apply the items that were defined with a prefix such as `INJECT:` or `REPLACE:`.
+    ///
+    /// The game processes these by prefix, in the order `INJECT_OR_CREATE`, `REPLACE_OR_CREATE`,
+    /// `TRY_INJECT`, `TRY_REPLACE`, `INJECT`, `REPLACE`, after all the items without a prefix.
+    /// The file order only matters between items that use the same prefix.
+    #[cfg(any(feature = "vic3", feature = "eu5"))]
+    fn resolve_prefixes(&mut self) {
+        let mut queue = take(&mut self.prefixed);
+        // This sort is stable, so the file order is kept for items with the same prefix.
+        queue.sort_by_key(|entry| entry.prefix);
+        for PrefixedEntry { prefix, item, name, block, kind } in queue {
+            let inject =
+                matches!(prefix, Prefix::InjectOrCreate | Prefix::TryInject | Prefix::Inject);
+            let exists = self.database[item as usize].contains_key(name.as_str());
+            if exists {
+                if inject {
+                    if let Some(other) = self.database[item as usize].get_mut(name.as_str()) {
+                        other.inject(block, kind);
+                    }
+                } else {
+                    self.add_inner2(item, name, block, kind);
+                }
+            } else {
+                match prefix {
+                    Prefix::InjectOrCreate | Prefix::ReplaceOrCreate => {
+                        self.add_inner2(item, name, block, kind);
+                    }
+                    Prefix::TryInject | Prefix::TryReplace => (),
+                    Prefix::Inject => {
+                        let msg = "injecting into a non-existing item";
+                        err(ErrorKey::Prefixes).msg(msg).loc(name).push();
+                    }
+                    Prefix::Replace => {
+                        let msg = "replacing a non-existing item";
+                        err(ErrorKey::Prefixes).msg(msg).loc(name).push();
+                    }
+                }
+            }
+        }
+    }
+
     pub fn add_subitems(&mut self) {
+        #[cfg(any(feature = "vic3", feature = "eu5"))]
+        self.resolve_prefixes();
         for itype in 0..Item::COUNT {
             let queue = take(&mut self.database[itype]);
             for entry in queue.values().sorted_by_key(|e| e.key.loc) {

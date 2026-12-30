@@ -104,6 +104,7 @@ pub fn injectable_vic3(itype: Item) -> bool {
                 | Item::SocialClass
                 | Item::SocialHierarchy
                 | Item::StateTrait
+                | Item::Modifier
                 | Item::StrategicRegion
                 | Item::SubjectType
                 | Item::Technology
@@ -111,18 +112,20 @@ pub fn injectable_vic3(itype: Item) -> bool {
                 | Item::TerrainManipulator
                 | Item::Theme
                 | Item::TreatyArticle
+                | Item::TriggerLocalization
                 | Item::TutorialLessonChain
                 | Item::TutorialLesson
                 | Item::WarGoalType
                 | Item::ArmyDiorama
                 | Item::CityBuildingVfx
+                | Item::CityGraphicsType
                 | Item::FleetDiorama
+                | Item::FleetEntity
                 | Item::Accessory
                 | Item::PortraitModifierGroup
                 | Item::Music
                 | Item::MusicPlayerCategory
                 // undocumented
-                | Item::Modifier
                 | Item::PortraitAnimation
     )
 }

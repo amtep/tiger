@@ -35,6 +35,7 @@ impl DbKind for GovernmentType {
 
         vd.field_item("transfer_of_power", Item::TransferOfPower);
         vd.field_bool("new_leader_on_reform_government");
+        vd.field_bool("uses_regnal_numbers");
 
         vd.field_item("male_ruler", Item::Localization);
         vd.field_item("female_ruler", Item::Localization);

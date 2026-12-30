@@ -32,6 +32,15 @@ impl DbKind for StateTrait {
 
         vd.multi_field_list_items("required_techs_for_colonization", Item::Technology);
         vd.multi_field_list_items("disabling_technologies", Item::Technology);
+        vd.multi_field_validated_block("technology_modifier", |block, data| {
+            let mut vd = Validator::new(block, data);
+            vd.req_field("technologies");
+            vd.field_list_items("technologies", Item::Technology);
+            vd.field_validated_block("modifier", |block, data| {
+                let vd = Validator::new(block, data);
+                validate_modifs(block, data, ModifKinds::State, vd);
+            });
+        });
 
         vd.field_validated_block("modifier", |block, data| {
             let vd = Validator::new(block, data);

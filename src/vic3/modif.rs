@@ -11,7 +11,7 @@ use crate::{
 };
 
 bitflags! {
-    // LAST UPDATED VIC3 1.7.0
+    // LAST UPDATED VIC3 1.15.3
     // Taken from the game's `modifers.log`
     // Remember to update the display_fmt functions when ModifKinds changes.
     #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]

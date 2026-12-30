@@ -17,7 +17,7 @@ static SCOPE_TO_SCOPE_MAP: LazyLock<TigerHashMap<&'static str, (Scopes, Scopes)>
         hash
     });
 
-/// LAST UPDATED VIC3 VERSION 1.12.2
+/// LAST UPDATED VIC3 VERSION 1.15.3
 /// See `event_targets.log` from the game data dumps
 /// These are scope transitions that can be chained like `root.joined_faction.faction_leader`
 const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
@@ -45,6 +45,7 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
     (Scopes::Country, "cached_ai_unincorporated_coastal_population", Scopes::Value),
     (Scopes::Country, "cached_ai_unincorporated_population", Scopes::Value),
     (Scopes::Country, "capital", Scopes::State),
+    (Scopes::Country, "carrying_capacity", Scopes::Value),
     (Scopes::PoliticalMovement, "civil_war", Scopes::CivilWar),
     (Scopes::Country, "civil_war_origin_country", Scopes::Country),
     (Scopes::Country, "colonial_growth_per_colony", Scopes::Value),
@@ -53,7 +54,23 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
     (Scopes::MilitaryFormation, "commander", Scopes::Character),
     (Scopes::Character, "commander_military_formation", Scopes::MilitaryFormation),
     (Scopes::Province.union(Scopes::State), "controller", Scopes::Country),
-    (Scopes::MilitaryFormation.union(Scopes::Ship), "country", Scopes::Country),
+    (
+        Scopes::Country
+            .union(Scopes::CountryDefinition)
+            .union(Scopes::Culture)
+            .union(Scopes::InterestGroup)
+            .union(Scopes::Party)
+            .union(Scopes::PowerBloc)
+            .union(Scopes::Religion)
+            .union(Scopes::StrategicRegion),
+        "color",
+        Scopes::Color,
+    ),
+    (
+        Scopes::MilitaryFormation.union(Scopes::Ship).union(Scopes::AiRegionalObjective),
+        "country",
+        Scopes::Country,
+    ),
     (Scopes::Country, "country_definition", Scopes::CountryDefinition),
     (Scopes::Country, "credit", Scopes::Value),
     (
@@ -327,7 +344,8 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
             .union(Scopes::InterestMarker)
             .union(Scopes::Province)
             .union(Scopes::State)
-            .union(Scopes::StateRegion),
+            .union(Scopes::StateRegion)
+            .union(Scopes::AiRegionalObjective),
         "region",
         Scopes::StrategicRegion,
     ),
@@ -335,6 +353,7 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
         Scopes::Country
             .union(Scopes::Character)
             .union(Scopes::CountryDefinition)
+            .union(Scopes::Culture)
             .union(Scopes::PoliticalMovement)
             .union(Scopes::Pop),
         "religion",
@@ -404,7 +423,9 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
             .union(Scopes::Ship)
             .union(Scopes::Strait)
             .union(Scopes::HarvestCondition)
-            .union(Scopes::Amendment),
+            .union(Scopes::HarvestConditionArea)
+            .union(Scopes::Amendment)
+            .union(Scopes::AiRegionalObjective),
         "type",
         Scopes::BuildingType
             .union(Scopes::CompanyType)
@@ -418,9 +439,23 @@ const SCOPE_TO_SCOPE: &[(Scopes, &str, Scopes)] = &[
             .union(Scopes::ShipType)
             .union(Scopes::StraitType)
             .union(Scopes::HarvestConditionType)
-            .union(Scopes::AmendmentType),
+            .union(Scopes::AmendmentType)
+            .union(Scopes::AiRegionalObjectiveType),
     ),
     (Scopes::MilitaryFormation, "visibility", Scopes::Value),
+    (Scopes::NewCombatUnit, "military_formation", Scopes::MilitaryFormation),
+    (Scopes::PoliticalMovement, "secession_tag", Scopes::CountryDefinition),
+    (Scopes::Container, "name", Scopes::Flag),
+    // A container's parent can be any scope; it depends on what was set at creation.
+    (Scopes::Container, "parent", Scopes::all_but_none()),
+    (Scopes::None, "global_average_gdp_per_capita", Scopes::Value),
+    (Scopes::Country, "relative_carrying_capacity", Scopes::Value),
+    (Scopes::Country, "total_crew_needed", Scopes::Value),
+    (Scopes::Country, "worst_piracy_grievance", Scopes::Value),
+    (Scopes::Country, "worst_strait_access_grievance", Scopes::Value),
+    (Scopes::Country, "worst_strait_toll_grievance", Scopes::Value),
+    (Scopes::AiRegionalObjective, "stance", Scopes::AiStrategicRegionStanceType),
+    (Scopes::Character, "home_state", Scopes::State),
     (Scopes::MilitaryFormation, "vulnerability", Scopes::Value),
     (Scopes::DiplomaticPlay, "war", Scopes::War),
     (Scopes::Company, "weekly_prosperity_change", Scopes::Value),
@@ -493,6 +528,7 @@ const SCOPE_PREFIX: &[(Scopes, &str, Scopes, ArgumentValue)] = {
         // TODO: figure out how this one works
         (Scopes::None, "global_productivity", Scopes::Value, Scope(Scopes::Value)),
         (Scopes::None, "global_var", Scopes::all(), UncheckedValue),
+        (Scopes::None, "global_variable_map", Scopes::all(), UncheckedValue),
         (
             Scopes::None,
             "harvest_condition_type",
@@ -540,6 +576,7 @@ const SCOPE_PREFIX: &[(Scopes, &str, Scopes, ArgumentValue)] = {
         (Scopes::Country, "lobby_war_opposition", Scopes::Value, Scope(Scopes::Country)),
         (Scopes::Country, "lobby_war_support", Scopes::Value, Scope(Scopes::Country)),
         (Scopes::None, "local_var", Scopes::all(), UncheckedValue),
+        (Scopes::None, "local_variable_map", Scopes::all(), UncheckedValue),
         (Scopes::Market, "mg", Scopes::MarketGoods, Item(Item::Goods)),
         (
             Scopes::None,
@@ -554,6 +591,7 @@ const SCOPE_PREFIX: &[(Scopes, &str, Scopes, ArgumentValue)] = {
                 .union(Scopes::Character)
                 .union(Scopes::InterestGroup)
                 .union(Scopes::Market)
+                .union(Scopes::NavalBattle)
                 .union(Scopes::PowerBloc)
                 .union(Scopes::State),
             "modifier",
@@ -637,12 +675,70 @@ const SCOPE_PREFIX: &[(Scopes, &str, Scopes, ArgumentValue)] = {
         (Scopes::None, "ship_group", Scopes::ShipGroup, Item(Item::ShipGroup)),
         (Scopes::None, "ship_type", Scopes::ShipType, Item(Item::ShipType)),
         (Scopes::None, "sr", Scopes::StrategicRegion, Item(Item::StrategicRegion)),
-        (Scopes::Country, "strait_trade_importance_by", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Country, "strait_access_grievance_against", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Country, "strait_dependence_by", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Country, "strait_toll_grievance_against", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Country, "strait_trade_dependence_by", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Country, "piracy_grievance_against", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Country, "ai_become_subject_value", Scopes::Value, Scope(Scopes::Country)),
+        (
+            Scopes::Country,
+            "military_reach",
+            Scopes::Value,
+            Scope(Scopes::Country.union(Scopes::State)),
+        ),
+        (Scopes::Country, "shippable_army_strength_against", Scopes::Value, Scope(Scopes::Country)),
+        (
+            Scopes::Treaty.union(Scopes::TreatyOptions),
+            "ai_ship_purchase_rejected_share",
+            Scopes::Value,
+            Scope(Scopes::Ship),
+        ),
+        (
+            Scopes::Treaty.union(Scopes::TreatyOptions),
+            "ai_ship_purchase_value_multiplier",
+            Scopes::Value,
+            Scope(Scopes::Ship),
+        ),
+        (
+            Scopes::Treaty.union(Scopes::TreatyOptions),
+            "ai_ship_sale_remaining_share",
+            Scopes::Value,
+            Scope(Scopes::Ship),
+        ),
+        (
+            Scopes::None,
+            "ai_regional_objective_type",
+            Scopes::AiRegionalObjectiveType,
+            Item(Item::AiRegionalObjective),
+        ),
+        (Scopes::None, "aro", Scopes::AiRegionalObjectiveType, Item(Item::AiRegionalObjective)),
+        (
+            Scopes::None,
+            "ai_strategic_region_stance_type",
+            Scopes::AiStrategicRegionStanceType,
+            Item(Item::AiStrategicRegionStanceType),
+        ),
+        (
+            Scopes::None,
+            "srs",
+            Scopes::AiStrategicRegionStanceType,
+            Item(Item::AiStrategicRegionStanceType),
+        ),
+        (Scopes::None, "container", Scopes::Container, UncheckedValue),
+        (Scopes::Strait, "dependence_for", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Strait, "fallout_for", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Strait, "military_dependence_for", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Strait, "military_fallout_for", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Strait, "only_allies_fallout_for", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Strait, "trade_dependence_for", Scopes::Value, Scope(Scopes::Country)),
+        (Scopes::Strait, "trade_fallout_for", Scopes::Value, Scope(Scopes::Country)),
         (Scopes::None, "strait_type", Scopes::StraitType, Item(Item::StraitDefinition)),
         (Scopes::Country, "tension", Scopes::Value, Scope(Scopes::Country)),
         (Scopes::None, "tension_threshold", Scopes::Value, UncheckedValue),
         (Scopes::None, "unit_type", Scopes::CombatUnitType, Item(Item::CombatUnit)),
         (Scopes::all(), "var", Scopes::all(), UncheckedValue),
+        (Scopes::all(), "variable_map", Scopes::all(), UncheckedValue),
     ]
 };
 

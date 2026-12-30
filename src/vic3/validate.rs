@@ -6,6 +6,8 @@ use crate::everything::Everything;
 use crate::item::Item;
 use crate::report::{ErrorKey, Severity, err, warn};
 use crate::scopes::Scopes;
+use crate::tooltipped::Tooltipped;
+use crate::validate::{validate_ifelse_sequence, validate_possibly_named_color};
 use crate::validator::Validator;
 
 pub fn validate_treaty_article(block: &Block, data: &Everything, sc: &mut ScopeContext) {
@@ -60,4 +62,51 @@ pub fn validate_locators(vd: &mut Validator) -> Vec<&'static str> {
         vd.field_list_precise_numeric_exactly("bezier", 4);
     });
     locator_names.into_iter().map(|n| n.as_str()).collect()
+}
+
+/// Validate a scripted color, as used in journal entry map modes.
+/// It's like a script value except that the values are colors.
+pub fn validate_script_color(block: &Block, data: &Everything, sc: &mut ScopeContext) {
+    validate_script_color_inner(block, data, sc);
+}
+
+fn validate_script_color_branch(
+    block: &Block,
+    data: &Everything,
+    sc: &mut ScopeContext,
+    needs_limit: bool,
+) {
+    if needs_limit {
+        let mut vd = Validator::new(block, data);
+        vd.req_field_warn("limit");
+        vd.field_trigger("limit", Tooltipped::No, sc);
+        // The other fields are validated by `validate_script_color_inner`
+        vd.no_warn_remaining();
+    }
+    validate_script_color_inner(block, data, sc);
+}
+
+fn validate_script_color_inner(block: &Block, data: &Everything, sc: &mut ScopeContext) {
+    let mut vd = Validator::new(block, data);
+    vd.set_case_sensitive(false);
+    vd.field("limit");
+    validate_ifelse_sequence(block, "if", "else_if", "else");
+    vd.multi_field_validated("value", validate_possibly_named_color);
+    vd.multi_field_validated_block("lerp", |block, data| {
+        let mut vd = Validator::new(block, data);
+        vd.req_field("min_color");
+        vd.req_field("max_color");
+        vd.req_field("factor");
+        vd.field_validated("min_color", validate_possibly_named_color);
+        vd.field_validated("max_color", validate_possibly_named_color);
+        vd.field_script_value("factor", sc);
+    });
+    for field in &["if", "else_if"] {
+        vd.multi_field_validated_block(field, |block, data| {
+            validate_script_color_branch(block, data, sc, true);
+        });
+    }
+    vd.multi_field_validated_block("else", |block, data| {
+        validate_script_color_branch(block, data, sc, false);
+    });
 }

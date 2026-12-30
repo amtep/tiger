@@ -32,8 +32,21 @@ use crate::validator::Validator;
 ///
 /// Returns true iff this block did something useful. (Used for warnings)
 fn validate_inner(
-    mut vd: Validator,
+    vd: Validator,
     block: &Block,
+    data: &Everything,
+    sc: &mut ScopeContext,
+    have_value: TriBool,
+    check_desc: bool,
+) -> bool {
+    validate_ifelse_sequence(block, "if", "else_if", "else");
+    validate_inner_no_sequence(vd, block, data, sc, have_value, check_desc)
+}
+
+/// Like [`validate_inner`], but does not check that `else` and `else_if` follow an `if`.
+fn validate_inner_no_sequence(
+    mut vd: Validator,
+    _block: &Block,
     data: &Everything,
     sc: &mut ScopeContext,
     mut have_value: TriBool,
@@ -52,7 +65,6 @@ fn validate_inner(
     // Whether the script value's current value has been saved as a scope
     let mut saved_value = false;
 
-    validate_ifelse_sequence(block, "if", "else_if", "else");
     vd.set_allow_questionmark_equals(true);
     vd.unknown_fields_cmp(|token, cmp, bv| {
         if token.is("save_temporary_scope_as") {
@@ -154,6 +166,13 @@ fn validate_inner(
         } else if token.is("else") {
             if let Some(block) = bv.expect_block() {
                 validate_else(token, block, data, sc, check_desc);
+                made_changes = true;
+            }
+            have_value = TriBool::Maybe;
+        } else if Game::is_vic3() && token.is("progress_condition") {
+            // Used in scripted progress bars. It works like `if` but is shown to the player.
+            if let Some(block) = bv.expect_block() {
+                validate_progress_condition(block, data, sc, check_desc, false);
                 made_changes = true;
             }
             have_value = TriBool::Maybe;
@@ -300,6 +319,28 @@ fn validate_if(
         // TODO: make this smarter so that it does not warn if followed by an else or else_if
         err(ErrorKey::Logic).weak().msg(msg).loc(key).push();
     }
+}
+
+/// Validate a `progress_condition` block, or an `else` block inside one.
+/// It works like `if`, except that its `else` is nested inside it and can have a `limit`.
+fn validate_progress_condition(
+    block: &Block,
+    data: &Everything,
+    sc: &mut ScopeContext,
+    check_desc: bool,
+    is_else: bool,
+) {
+    let mut vd = Validator::new(block, data);
+    if !is_else {
+        vd.req_field_warn("limit");
+    }
+    vd.field_validated_block("limit", |block, data| {
+        validate_trigger(block, data, sc, Tooltipped::Yes);
+    });
+    vd.field_validated_block("else", |block, data| {
+        validate_progress_condition(block, data, sc, check_desc, true);
+    });
+    validate_inner_no_sequence(vd, block, data, sc, TriBool::Maybe, check_desc);
 }
 
 /// Validate `else` blocks that are part of a script value.

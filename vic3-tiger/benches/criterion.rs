@@ -1,6 +1,5 @@
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use serde::Deserialize;
-use serde_json;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -36,10 +35,9 @@ fn bench_multiple(c: &mut Criterion) {
 
     if let Some(mod_dir) = config.mod_dir {
         let mod_dir = workspace_path(&mod_dir);
-        let iter =
-            fs::read_dir(mod_dir).unwrap().filter_map(|entry| entry.ok()).filter_map(|entry| {
-                entry.path().join(".metadata/metadata.json").is_file().then(|| entry.path())
-            });
+        let iter = fs::read_dir(mod_dir).unwrap().filter_map(Result::ok).filter_map(|entry| {
+            entry.path().join(".metadata/metadata.json").is_file().then(|| entry.path())
+        });
         mod_paths.extend(iter);
     }
 

@@ -171,6 +171,13 @@ impl Music {
                 vd.field_validated_list("subsequent_playback_chance", |token, _| {
                     token.expect_number();
                 });
+            } else if Game::is_vic3() {
+                // Only used by the weighted shuffle mode
+                #[cfg(feature = "vic3")]
+                vd.field_script_value_no_breakdown("weight", &mut sc);
+                // The docs say this is only for main themes
+                vd.field_item("dlc", Item::DlcName);
+                vd.field_list_numeric_exactly("subsequent_playback_chance", 3);
             } else {
                 vd.field_list_numeric_exactly("subsequent_playback_chance", 3);
             }

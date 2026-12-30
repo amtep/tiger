@@ -48,12 +48,12 @@ pub fn lookup_engine_modif(
 }
 
 fn maybe_warn(itype: Item, s: &Lowercase, name: &Token, data: &Everything, warn: Option<Severity>) {
-    if let Some(sev) = warn {
-        if !data.item_exists_lc(itype, s) {
-            let msg = format!("could not find {itype} {s}");
-            let info = format!("so the modifier {name} will have no effect");
-            report(ErrorKey::MissingItem, sev).strong().msg(msg).info(info).loc(name).push();
-        }
+    if let Some(sev) = warn
+        && !data.item_exists_lc(itype, s)
+    {
+        let msg = format!("could not find {itype} {s}");
+        let info = format!("so the modifier {name} will have no effect");
+        report(ErrorKey::MissingItem, sev).strong().msg(msg).info(info).loc(name).push();
     }
 }
 

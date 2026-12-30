@@ -30,7 +30,8 @@ impl DbKind for ProductionMethod {
 
         vd.field_item("texture", Item::File);
         vd.field_bool("is_default");
-        vd.field_bool("low_pop_method");
+        vd.replaced_field("low_pop_method", "`scoring_override = low_pop_method`");
+        vd.field_choice("scoring_override", &["low_pop_method", "world_market_hub_status"]);
 
         vd.field_validated_block("profession_ratio", |block, data| {
             let mut vd = Validator::new(block, data);

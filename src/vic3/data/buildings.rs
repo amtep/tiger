@@ -142,12 +142,22 @@ impl DbKind for BuildingType {
         vd.replaced_field("recruits_combat_unit", "recruits_combat_units = yes");
         vd.field_bool("recruits_combat_units");
         vd.field_bool("recruits_sailors");
+        vd.field_validated_list("valid_pop_culture_traits", |token, data| {
+            if !data.item_exists(Item::HeritageTrait, token.as_str())
+                && !data.item_exists(Item::TraditionTrait, token.as_str())
+                && !data.item_exists(Item::LanguageTrait, token.as_str())
+            {
+                let msg = "culture trait not found";
+                err(ErrorKey::MissingItem).msg(msg).loc(token).push();
+            }
+        });
 
         vd.field_bool("company_headquarter");
 
         vd.multi_field_list_items("unlocking_technologies", Item::Technology);
         vd.field_trigger("potential", Tooltipped::No, &mut state_sc);
         vd.field_trigger("possible", Tooltipped::No, &mut state_sc);
+        vd.field_trigger_rooted("can_downsize", Tooltipped::Yes, Scopes::Building);
         vd.field_trigger("can_build", Tooltipped::Yes, &mut state_sc);
         vd.field_trigger("can_build_government", Tooltipped::Yes, &mut state_sc);
         vd.field_trigger("can_build_private", Tooltipped::Yes, &mut state_sc);
@@ -257,6 +267,7 @@ impl DbKind for BuildingGroup {
         vd.field_bool("depletable_resource");
         vd.field_bool("can_use_slaves");
         vd.field_bool("inheritable_construction");
+        vd.field_bool("reserves_arable_land");
         vd.field_bool("stateregion_max_level");
         vd.field_bool("subsidized");
         vd.field_bool("pays_taxes"); // undocumented

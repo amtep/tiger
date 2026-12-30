@@ -1,4 +1,4 @@
-// LAST UPDATED VIC3 VERSION 1.12.2
+// LAST UPDATED VIC3 VERSION 1.15.3
 pub const ON_ACTION_SCOPES: &str = "
         on_monthly_pulse = {
             root = none
@@ -211,10 +211,13 @@ pub const ON_ACTION_SCOPES: &str = "
 
 	on_wargoal_enforced = {
                 root = country
+                actor = country
                 target = country
                 diplomatic_play = diplomatic_play
                 wargoal_impact = value
+                war_goal_enforced = war_goal
         }
+	on_wargoal_enforced_by_timer = on_wargoal_enforced
 
 	on_ig_resigned_government = { root = interest_group }
 
@@ -392,6 +395,7 @@ pub const ON_ACTION_SCOPES: &str = "
 		root = treaty
 		withdrawing_country = country
 		non_withdrawing_country = country
+		partial_withdrawal = bool
 	}
 	on_country_broke_treaty = on_country_withdrawn_from_treaty
 	on_treaty_dissolved = {
@@ -494,5 +498,67 @@ pub const ON_ACTION_SCOPES: &str = "
 	on_travel_deploy_to_state_cancelled = {
 		root = military_formation
 		state = state
+	}
+
+	on_yearly_pulse_country_elections = on_monthly_pulse_country
+
+	on_reverse_sway_offer = { root = diplomatic_play }
+	on_reverse_sway_offer_accepted = { root = diplomatic_play }
+	on_reverse_sway_offer_rejected = { root = diplomatic_play }
+	on_diplo_play_overlord_protects_subject = { root = diplomatic_play }
+	on_diplo_play_subject_backstab_overlord = {
+		root = diplomatic_play
+		actor = country
+		overlord = country
+	}
+
+	on_diplomatic_demand = { root = diplomatic_demand }
+	on_diplomatic_demand_accepted = { root = diplomatic_demand }
+	on_diplomatic_demand_rejected = { root = diplomatic_demand }
+
+	on_treaty_ports_inherited = {
+		root = country
+		target_country = country
+	}
+
+	on_building_expanded = { root = building }
+	on_deactivate_link = { root = building }
+
+	on_character_returned_from_exile = { root = character }
+	on_commander_promoted = {
+		root = character
+		count = value
+	}
+
+	on_journal_entry_concluded = { root = journal_entry }
+
+	on_mobilized_army = { root = military_formation }
+	on_demobilized_army = { root = military_formation }
+
+	on_power_bloc_formed = {
+		root = country
+		power_bloc = power_bloc
+	}
+
+	on_country_formed = { root = country }
+
+	on_investment_increased = { root = institution }
+	on_investment_decreased = { root = institution }
+
+	on_won_war = {
+		root = country
+		war = war
+		diplomatic_play = diplomatic_play
+		enemy_country = country
+		benefitted_from_wargoal = bool
+		victim_of_wargoal = bool
+	}
+	on_lost_war = on_won_war
+	on_inconclusive_war = on_won_war
+
+	on_amendment_timeout = {
+		root = country
+		amendment = amendment
+		law = law
 	}
 ";
