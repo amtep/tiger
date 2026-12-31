@@ -987,7 +987,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Character, "has_employed_any_court_position", Boolean),
     (Scopes::Province, "has_entrepot_district", Boolean),
     (Scopes::Province, "has_entrepot_district_slot", Boolean),
-    (Scopes::Character, "has_ethnicity", Scope(Scopes::Character)),
+    (Scopes::Character, "has_ethnicity", Item(Item::Ethnicity)),
     (Scopes::Character, "has_execute_reason", Scope(Scopes::Character)),
     (Scopes::Character, "has_faith", Scope(Scopes::Faith)),
     (Scopes::Character, "has_father", Boolean),
