@@ -167,10 +167,8 @@ impl DbKind for TradeGoodCategory {
         data.verify_exists(Item::Localization, key);
         let loca = format!("{key}_desc");
         data.verify_exists_implied(Item::Localization, &loca, key);
-        // Category icons are optional: the folder has `_default.dds` and `_default_small.dds`, and
-        // 8 vanilla categories have no icon
-        data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, ".dds");
-        data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, "_small.dds");
+        data.verify_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, ".dds");
+        data.verify_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, "_small.dds");
 
         vd.field_bool("need");
         vd.field_validated_block("color", validate_color);
