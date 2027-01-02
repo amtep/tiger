@@ -1428,15 +1428,10 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         ]),
     ),
     (Scopes::Character, "has_trait_with_flag", Item(Item::TraitFlag)),
-    // TODO: "track name is required if the trait has multiple tracks, otherwise should not be provided."
     (
         Scopes::Character,
         "has_trait_xp",
-        Block(&[
-            ("trait", ScopeOrItem(Scopes::Trait, Item::Trait)),
-            ("?track", Item(Item::TraitTrack)),
-            ("+value", CompareValue),
-        ]),
+        Special,
     ),
     (Scopes::TravelPlan, "has_travel_option", Item(Item::TravelOption)),
     (Scopes::TravelPlan, "has_travel_plan_modifier", Item(Item::Modifier)),

@@ -99,6 +99,16 @@ impl Traits {
         self.traits_lc.get(key).is_some_and(|t| self.traits[t].has_track)
     }
 
+    pub fn tracks_block_count_lc(&self, key: &Lowercase) -> usize {
+        let Some(trait_key) = self.traits_lc.get(key) else {
+            return 0;
+        };
+        let Some(trait_item) = self.traits.get(*trait_key) else {
+            return 0;
+        };
+        trait_item.tracks_block_count()
+    }
+
     pub fn validate(&self, data: &Everything) {
         for item in self.traits.values() {
             item.validate(data);
@@ -170,6 +180,12 @@ impl Trait {
     pub fn new(key: Token, block: Block) -> Self {
         let has_track = block.has_key("track") || block.has_key("tracks");
         Self { key, block, has_track }
+    }
+
+    pub fn tracks_block_count(&self) -> usize {
+        self.block
+            .get_field_block("tracks")
+            .map_or(0, |block| block.iter_definitions().count())
     }
 
     pub fn validate(&self, data: &Everything) {
