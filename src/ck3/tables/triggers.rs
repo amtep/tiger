@@ -987,7 +987,7 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
     (Scopes::Character, "has_employed_any_court_position", Boolean),
     (Scopes::Province, "has_entrepot_district", Boolean),
     (Scopes::Province, "has_entrepot_district_slot", Boolean),
-    (Scopes::Character, "has_ethnicity", Scope(Scopes::Character)),
+    (Scopes::Character, "has_ethnicity", Item(Item::Ethnicity)),
     (Scopes::Character, "has_execute_reason", Scope(Scopes::Character)),
     (Scopes::Character, "has_faith", Scope(Scopes::Faith)),
     (Scopes::Character, "has_father", Boolean),
@@ -1428,15 +1428,10 @@ const TRIGGER: &[(Scopes, &str, Trigger)] = &[
         ]),
     ),
     (Scopes::Character, "has_trait_with_flag", Item(Item::TraitFlag)),
-    // TODO: "track name is required if the trait has multiple tracks, otherwise should not be provided."
     (
         Scopes::Character,
         "has_trait_xp",
-        Block(&[
-            ("trait", ScopeOrItem(Scopes::Trait, Item::Trait)),
-            ("?track", Item(Item::TraitTrack)),
-            ("+value", CompareValue),
-        ]),
+        Special,
     ),
     (Scopes::TravelPlan, "has_travel_option", Item(Item::TravelOption)),
     (Scopes::TravelPlan, "has_travel_plan_modifier", Item(Item::Modifier)),

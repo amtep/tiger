@@ -1263,6 +1263,11 @@ fn match_trigger_bv(
                 {
                     data.verify_exists(Item::Technology, value);
                 }
+            } else if name.is("has_trait_xp") {
+                #[cfg(feature = "ck3")]
+                if let Some(block) = bv.expect_block() {
+                    validate_has_trait_xp(block, data, sc, max_sev);
+                }
             }
             // TODO: time_of_year
         }
@@ -1840,6 +1845,55 @@ fn validate_argument_internal(
         ArgumentValue::Removed(version, info) => {
             let msg = format!("removed in {version}");
             err(ErrorKey::Removed).msg(msg).info(info).loc(arg).push();
+        }
+    }
+}
+
+/// Validate the `has_trait_xp` trigger block: `trait` and `value` are required, `track` is
+/// required iff the trait has a `tracks` block with multiple entries, otherwise should not be
+/// provided.
+#[cfg(feature = "ck3")]
+fn validate_has_trait_xp(block: &Block, data: &Everything, _sc: &mut ScopeContext, max_sev: Severity) {
+    let mut vd = Validator::new(block, data);
+    vd.set_max_severity(max_sev);
+    vd.set_case_sensitive(false);
+
+    vd.req_field("trait");
+    vd.req_field("value");
+
+    let trait_token = vd.field_value("trait").cloned();
+    let track_bv = vd.field_any_cmp("track");
+    let track_token = track_bv.and_then(|bv| bv.expect_value().cloned());
+
+    let tracks_count = trait_token
+        .as_ref()
+        .filter(|t| data.item_exists(Item::Trait, t.as_str()))
+        .map_or(0, |t| data.traits.tracks_block_count_lc(&Lowercase::new(t.as_str())));
+
+    if tracks_count >= 2 {
+        if track_token.is_none() {
+            let msg = "`track` is required for traits with multiple tracks";
+            let info = "Usage: `has_trait_xp = { trait = <trait_key> track = <track_key> value = <script_value> }`";
+            err(ErrorKey::FieldMissing).msg(msg).info(info).loc(block).push();
+        } else if let Some(track) = track_token {
+            let trait_name = trait_token.as_ref().map_or("", Token::as_str);
+            if !data.traits.track_exists(track.as_str()) {
+                let msg = format!("track `{track}` does not exist for trait `{trait_name}`");
+                err(ErrorKey::Validation).msg(msg).loc(&track).push();
+            }
+        }
+    } else if tracks_count == 0 && track_token.is_some() {
+        let msg = "`track` should not be provided for traits without a `tracks` block";
+        let info = "See `has_trait_xp`: track name is required only if the trait has multiple tracks";
+        warn(ErrorKey::Validation).msg(msg).info(info).loc(block).push();
+    }
+
+    // Report unknown fields
+    for Field(key, _, _) in block.iter_fields() {
+        let name = key.as_str();
+        if name != "trait" && name != "track" && name != "value" {
+            let msg = format!("unknown field `{name}` in `has_trait_xp`");
+            warn(ErrorKey::UnknownField).msg(msg).loc(key).push();
         }
     }
 }
