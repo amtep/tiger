@@ -9,7 +9,7 @@ use crate::game::GameFlags;
 use crate::helpers::{TigerHashMap, TigerHashSet};
 use crate::item::{Item, ItemLoader};
 use crate::modif::validate_modifs;
-use crate::report::{ErrorKey, err, fatal, untidy, warn};
+use crate::report::{ErrorKey, Severity, err, fatal, untidy, warn};
 use crate::scopes::Scopes;
 use crate::script_value::validate_non_dynamic_script_value;
 use crate::token::Token;
@@ -169,8 +169,18 @@ impl DbKind for TradeGoodCategory {
         data.verify_exists_implied(Item::Localization, &loca, key);
         // Category icons are optional: the folder has `_default.dds` and `_default_small.dds`, and
         // 8 vanilla categories have no icon
-        data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, ".dds");
-        data.mark_used_icon("NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH", key, "_small.dds");
+        data.verify_icon_severity(
+            "NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH",
+            key,
+            ".dds",
+            Severity::Tips,
+        );
+        data.verify_icon_severity(
+            "NGameIcons|TRADE_GOOD_CATEGORY_TYPE_ICON_PATH",
+            key,
+            "_small.dds",
+            Severity::Tips,
+        );
 
         vd.field_bool("need");
         vd.field_validated_block("color", validate_color);

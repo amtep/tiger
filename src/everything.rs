@@ -1310,6 +1310,20 @@ impl Everything {
     }
 
     #[cfg(feature = "ck3")]
+    pub(crate) fn verify_icon_severity(
+        &self,
+        define: &str,
+        token: &Token,
+        suffix: &str,
+        severity: Severity,
+    ) {
+        if let Some(icon_path) = self.get_defined_string_warn(token, define) {
+            let pathname = format!("{icon_path}/{token}{suffix}");
+            self.verify_exists_implied_max_sev(Item::File, &pathname, token, severity);
+        }
+    }
+
+    #[cfg(feature = "ck3")]
     pub(crate) fn mark_used_icon(&self, define: &str, token: &Token, suffix: &str) {
         if let Some(icon_path) = self.get_defined_string_warn(token, define) {
             let pathname = format!("{icon_path}/{token}{suffix}");
